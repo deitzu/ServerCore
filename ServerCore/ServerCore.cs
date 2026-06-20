@@ -4,6 +4,7 @@ using TShockAPI;
 using ServerCore.Economy;
 using ServerCore.Permissions;
 using ServerCore.Groups;
+using ServerCore.Updater;
 
 namespace ServerCore
 {
@@ -22,6 +23,7 @@ namespace ServerCore
         public override void Initialize()
         {
             // Initialize Modules
+            UpdateModule.Initialize(); // Must be first to handle swaps
             EcoShopModule.Initialize(TShock.DB);
             FindPermsModule.Initialize();
             EasyGroupModule.Initialize();
