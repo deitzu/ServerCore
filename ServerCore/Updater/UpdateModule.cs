@@ -67,16 +67,29 @@ namespace ServerCore.Updater
                         }
 
                         string downloadUrl = latestArtifact["archive_download_url"]?.ToString();
-                        // Note: This URL requires Auth for private repos or special handling.
-                        args.Player.SendInfoMessage("GitHub API found artifact. Downloading...");
+                        if (string.IsNullOrEmpty(downloadUrl))
+                        {
+                            args.Player.SendErrorMessage("Could not retrieve download URL for the artifact.");
+                            return;
+                        }
+
+                        // GitHub API requires authorization for artifact download
+                        // You must provide a valid token in the headers
+                        var request = new HttpRequestMessage(HttpMethod.Get, downloadUrl);
+                        // Add this to your config if the repo is private, or rely on a stored secret
+                        // request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "YOUR_GITHUB_TOKEN");
                         
-                        byte[] data = await client.GetByteArrayAsync(downloadUrl);
-                        string zipPath = Path.Combine(stagingDir, "latest.zip");
-                        File.WriteAllBytes(zipPath, data);
-                        
-                        ZipFile.ExtractToDirectory(zipPath, stagingDir, true);
-                        File.Delete(zipPath);
-                        args.Player.SendSuccessMessage("Latest update staged. Restart to apply.");
+                        using (var response = await client.SendAsync(request))
+                        {
+                            response.EnsureSuccessStatusCode();
+                            byte[] data = await response.Content.ReadAsByteArrayAsync();
+                            string zipPath = Path.Combine(stagingDir, "latest.zip");
+                            File.WriteAllBytes(zipPath, data);
+                            
+                            ZipFile.ExtractToDirectory(zipPath, stagingDir, true);
+                            File.Delete(zipPath);
+                            args.Player.SendSuccessMessage("Latest update staged. Restart to apply.");
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -88,7 +101,12 @@ namespace ServerCore.Updater
             {
                 // Manual URL logic
                 string url = input;
-                string fileName = Path.GetFileName(new Uri(url).AbsolutePath);
+                if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uriResult) || (uriResult.Scheme != Uri.UriSchemeHttp && uriResult.Scheme != Uri.UriSchemeHttps))
+                {
+                    args.Player.SendErrorMessage("Invalid URL provided.");
+                    return;
+                }
+                string fileName = Path.GetFileName(uriResult.AbsolutePath);
                 string tempFilePath = Path.Combine(stagingDir, fileName);
 
                 args.Player.SendInfoMessage("Downloading update...");

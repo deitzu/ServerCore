@@ -14,6 +14,7 @@ namespace ServerCore.Economy
     {
         public string CurrencyName { get; set; } = "Credits";
         public string CurrencyFormat { get; set; } = "${0:N0}";
+        public string GitHubToken { get; set; } = "";
         public int DefaultBalance { get; set; } = 100;
         public List<RankItem> Ranks { get; set; } = new List<RankItem>
         {
