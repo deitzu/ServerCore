@@ -1,0 +1,12 @@
+# Build artifacts
+bin/
+obj/
+
+# User settings
+.vs/
+.vscode/
+
+# Temp files
+*.tmp
+*.log
+*.sqlite

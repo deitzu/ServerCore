@@ -1,0 +1,42 @@
+using Newtonsoft.Json;
+using TShockAPI;
+
+namespace EcoShop
+{
+    public class RankItem
+    {
+        public string GroupName { get; set; } = "";
+        public string DisplayName { get; set; } = "";
+        public int Price { get; set; } = 0;
+    }
+
+    public class EcoConfig
+    {
+        public string CurrencyName { get; set; } = "Credits";
+        public string CurrencyFormat { get; set; } = "${0:N0}";
+        public int DefaultBalance { get; set; } = 100;
+        public List<RankItem> Ranks { get; set; } = new List<RankItem>
+        {
+            new RankItem { GroupName = "vip", DisplayName = "VIP", Price = 1000 },
+            new RankItem { GroupName = "mvp", DisplayName = "MVP+", Price = 5000 }
+        };
+
+        public static EcoConfig Read()
+        {
+            string path = Path.Combine(TShock.SavePath, "ecoshop.json");
+            if (!File.Exists(path))
+            {
+                var config = new EcoConfig();
+                File.WriteAllText(path, JsonConvert.SerializeObject(config, Formatting.Indented));
+                return config;
+            }
+            return JsonConvert.DeserializeObject<EcoConfig>(File.ReadAllText(path)) ?? new EcoConfig();
+        }
+
+        public void Write()
+        {
+            string path = Path.Combine(TShock.SavePath, "ecoshop.json");
+            File.WriteAllText(path, JsonConvert.SerializeObject(this, Formatting.Indented));
+        }
+    }
+}
