@@ -27,6 +27,7 @@ namespace ServerCore
             args.Player.SendInfoMessage("Administration:");
             args.Player.SendInfoMessage("  /eco <give|take|set|reload> <player> <amount> - Manage economy.");
             args.Player.SendInfoMessage("  /egroup <addcommand|delcommand|listcommand> <group> [cmd] - Manage group permissions.");
+            args.Player.SendInfoMessage("  /scupdate <url|--latest> - Download/Update ServerCore.");
             
             args.Player.SendInfoMessage("Permissions:");
             args.Player.SendInfoMessage("  /findperm <command> - Lookup command permissions.");
