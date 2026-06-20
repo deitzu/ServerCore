@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.IO.Compression;
 using Newtonsoft.Json.Linq;
 using TShockAPI;
+using ServerCore.Economy;
 
 namespace ServerCore.Updater
 {
@@ -55,6 +56,11 @@ namespace ServerCore.Updater
                     using (HttpClient client = new HttpClient())
                     {
                         client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ServerCore", "1.0.1"));
+                        if (!string.IsNullOrEmpty(EcoShopModule.Config.GitHubToken))
+                        {
+                            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", EcoShopModule.Config.GitHubToken);
+                        }
+                        
                         string apiUrl = "https://api.github.com/repos/darynx/ServerCore/actions/artifacts";
                         string jsonResponse = await client.GetStringAsync(apiUrl);
                         var json = JObject.Parse(jsonResponse);
@@ -73,11 +79,11 @@ namespace ServerCore.Updater
                             return;
                         }
 
-                        // GitHub API requires authorization for artifact download
-                        // You must provide a valid token in the headers
                         var request = new HttpRequestMessage(HttpMethod.Get, downloadUrl);
-                        // Add this to your config if the repo is private, or rely on a stored secret
-                        // request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "YOUR_GITHUB_TOKEN");
+                        if (!string.IsNullOrEmpty(EcoShopModule.Config.GitHubToken))
+                        {
+                            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", EcoShopModule.Config.GitHubToken);
+                        }
                         
                         using (var response = await client.SendAsync(request))
                         {
