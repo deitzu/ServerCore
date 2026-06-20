@@ -1,4 +1,7 @@
 using System.Net.Http;
+using System.Net.Http.Headers;
+using System.IO.Compression;
+using Newtonsoft.Json.Linq;
 using TShockAPI;
 
 namespace ServerCore.Updater
@@ -7,7 +10,6 @@ namespace ServerCore.Updater
     {
         public static void Initialize()
         {
-            // Swap on startup if pending update exists
             string stagingPath = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates", "ServerCore.dll");
             string targetPath = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "ServerCore.dll");
 
@@ -27,7 +29,7 @@ namespace ServerCore.Updater
 
             Commands.ChatCommands.Add(new Command("servercore.admin", SUpdateCommand, "scupdate", "supdate")
             {
-                HelpText = "Downloads latest ServerCore update."
+                HelpText = "Downloads latest ServerCore update. Use /scupdate --latest to fetch from GitHub."
             });
         }
 
@@ -35,31 +37,87 @@ namespace ServerCore.Updater
         {
             if (args.Parameters.Count < 1)
             {
-                args.Player.SendErrorMessage("Syntax: /scupdate <url>");
+                args.Player.SendErrorMessage("Syntax: /scupdate <url> OR /scupdate --latest");
                 return;
             }
 
-            string url = args.Parameters[0];
-            string stagingPath = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates");
+            string input = args.Parameters[0];
+            string stagingDir = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates");
 
-            if (!Directory.Exists(stagingPath))
-                Directory.CreateDirectory(stagingPath);
+            if (!Directory.Exists(stagingDir))
+                Directory.CreateDirectory(stagingDir);
 
-            string filePath = Path.Combine(stagingPath, "ServerCore.dll");
-
-            args.Player.SendInfoMessage("Downloading update...");
-            try
+            if (input == "--latest")
             {
-                using (HttpClient client = new HttpClient())
+                args.Player.SendInfoMessage("Fetching latest build from GitHub...");
+                try
                 {
-                    byte[] data = await client.GetByteArrayAsync(url);
-                    File.WriteAllBytes(filePath, data);
+                    using (HttpClient client = new HttpClient())
+                    {
+                        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ServerCore", "1.0.1"));
+                        string apiUrl = "https://api.github.com/repos/darynx/ServerCore/actions/artifacts";
+                        string jsonResponse = await client.GetStringAsync(apiUrl);
+                        var json = JObject.Parse(jsonResponse);
+                        var latestArtifact = json["artifacts"]?.FirstOrDefault();
+
+                        if (latestArtifact == null)
+                        {
+                            args.Player.SendErrorMessage("No artifacts found on GitHub.");
+                            return;
+                        }
+
+                        string downloadUrl = latestArtifact["archive_download_url"]?.ToString();
+                        // Note: This URL requires Auth for private repos or special handling.
+                        args.Player.SendInfoMessage("GitHub API found artifact. Downloading...");
+                        
+                        byte[] data = await client.GetByteArrayAsync(downloadUrl);
+                        string zipPath = Path.Combine(stagingDir, "latest.zip");
+                        File.WriteAllBytes(zipPath, data);
+                        
+                        ZipFile.ExtractToDirectory(zipPath, stagingDir, true);
+                        File.Delete(zipPath);
+                        args.Player.SendSuccessMessage("Latest update staged. Restart to apply.");
+                    }
                 }
-                args.Player.SendSuccessMessage("Update downloaded to staging. Restart server to apply.");
+                catch (Exception ex)
+                {
+                    args.Player.SendErrorMessage($"Update failed: {ex.Message}");
+                }
             }
-            catch (Exception ex)
+            else
             {
-                args.Player.SendErrorMessage($"Update failed: {ex.Message}");
+                // Manual URL logic
+                string url = input;
+                string fileName = Path.GetFileName(new Uri(url).AbsolutePath);
+                string tempFilePath = Path.Combine(stagingDir, fileName);
+
+                args.Player.SendInfoMessage("Downloading update...");
+                try
+                {
+                    using (HttpClient client = new HttpClient())
+                    {
+                        byte[] data = await client.GetByteArrayAsync(url);
+                        File.WriteAllBytes(tempFilePath, data);
+                    }
+
+                    if (fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ZipFile.ExtractToDirectory(tempFilePath, stagingDir, true);
+                        File.Delete(tempFilePath);
+                        args.Player.SendSuccessMessage("ZIP extracted to staging. Restart to apply.");
+                    }
+                    else
+                    {
+                        string targetPath = Path.Combine(stagingDir, "ServerCore.dll");
+                        if (File.Exists(targetPath)) File.Delete(targetPath);
+                        File.Move(tempFilePath, targetPath);
+                        args.Player.SendSuccessMessage("Update downloaded. Restart to apply.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    args.Player.SendErrorMessage($"Update failed: {ex.Message}");
+                }
             }
         }
     }
