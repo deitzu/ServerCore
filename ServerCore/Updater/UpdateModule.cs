@@ -30,12 +30,12 @@ namespace ServerCore.Updater
                 }
             }
 
-            Commands.ChatCommands.Add(new Command("servercore.admin", SUpdateCommand, "scupdate", "supdate")
+            TShockAPI.Commands.ChatCommands.Add(new Command("servercore.admin", SUpdateCommand, "scupdate", "supdate")
             {
                 HelpText = "Downloads latest ServerCore update. Use /scupdate --latest to fetch from GitHub."
             });
 
-            Commands.ChatCommands.Add(new Command("servercore.admin", SetTokenCommand, "settoken")
+            TShockAPI.Commands.ChatCommands.Add(new Command("servercore.admin", SetTokenCommand, "settoken")
             {
                 HelpText = "Securely sets and encrypts the GitHub token."
             });
@@ -79,12 +79,12 @@ namespace ServerCore.Updater
 
             if (input == "--latest")
             {
-                args.Player.SendInfoMessage("Fetching latest build from GitHub...");
+                args.Player.SendInfoMessage("Checking for updates on GitHub...");
                 try
                 {
                     using (HttpClient client = new HttpClient())
                     {
-                        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ServerCore", "1.0.2"));
+                        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ServerCore", "1.0.3"));
                         
                         string decryptedToken = EncryptionHelper.Decrypt(EcoShopModule.Config.GitHubToken);
                         if (!string.IsNullOrEmpty(decryptedToken))
@@ -103,12 +103,21 @@ namespace ServerCore.Updater
                             return;
                         }
 
+                        long artifactId = latestArtifact["id"]?.Value<long>() ?? 0;
+                        if (artifactId != 0 && artifactId == EcoShopModule.Config.LastArtifactId)
+                        {
+                            args.Player.SendInfoMessage("ServerCore is already up to date.");
+                            return;
+                        }
+
                         string downloadUrl = latestArtifact["archive_download_url"]?.ToString();
                         if (string.IsNullOrEmpty(downloadUrl))
                         {
                             args.Player.SendErrorMessage("Could not retrieve download URL for the artifact.");
                             return;
                         }
+
+                        args.Player.SendInfoMessage($"New build found (ID: {artifactId}). Downloading...");
 
                         var request = new HttpRequestMessage(HttpMethod.Get, downloadUrl);
                         if (!string.IsNullOrEmpty(decryptedToken))
@@ -125,6 +134,11 @@ namespace ServerCore.Updater
                             
                             ZipFile.ExtractToDirectory(zipPath, stagingDir, true);
                             File.Delete(zipPath);
+
+                            // Save the new artifact ID to prevent redundant updates
+                            EcoShopModule.Config.LastArtifactId = artifactId;
+                            EcoShopModule.Config.Write();
+
                             args.Player.SendSuccessMessage("Latest update staged. Restart to apply.");
                         }
                     }
