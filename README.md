@@ -32,6 +32,7 @@ ServerCore is a TShock plugin for Terraria 1.4.5.x, targeting .NET 9. This plugi
 *   `/egroup <addcommand|delcommand|listcommand> <group> [cmd]`: Manage group permissions.
 *   `/shop <add|del|setprice|setname|setgroup|list|clear>`: In-game shop configuration editor.
 *   `/scupdate <url|--latest>`: Download and stage an update.
+*   `/settoken <token>`: Securely encrypt and store your GitHub token.
 
 ## Build & Installation
 1.  Ensure [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) is installed.

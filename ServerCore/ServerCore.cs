@@ -23,7 +23,8 @@ namespace ServerCore
         public override void Initialize()
         {
             // Initialize Modules
-            UpdateModule.Initialize(); // Must be first to handle swaps
+            EncryptionHelper.Initialize(); // Must be first for key loading
+            UpdateModule.Initialize(); 
             EcoShopModule.Initialize(TShock.DB);
             FindPermsModule.Initialize();
             EasyGroupModule.Initialize();

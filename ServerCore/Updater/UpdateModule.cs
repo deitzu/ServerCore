@@ -34,6 +34,33 @@ namespace ServerCore.Updater
             {
                 HelpText = "Downloads latest ServerCore update. Use /scupdate --latest to fetch from GitHub."
             });
+
+            Commands.ChatCommands.Add(new Command("servercore.admin", SetTokenCommand, "settoken")
+            {
+                HelpText = "Securely sets and encrypts the GitHub token."
+            });
+        }
+
+        private static void SetTokenCommand(CommandArgs args)
+        {
+            if (args.Parameters.Count < 1)
+            {
+                args.Player.SendErrorMessage("Syntax: /settoken <github_personal_access_token>");
+                return;
+            }
+
+            string rawToken = args.Parameters[0];
+            try
+            {
+                string encrypted = EncryptionHelper.Encrypt(rawToken);
+                EcoShopModule.Config.GitHubToken = encrypted;
+                EcoShopModule.Config.Write();
+                args.Player.SendSuccessMessage("GitHub token encrypted and saved to config successfully.");
+            }
+            catch (Exception ex)
+            {
+                args.Player.SendErrorMessage($"Failed to encrypt token: {ex.Message}");
+            }
         }
 
         private static async void SUpdateCommand(CommandArgs args)
@@ -57,10 +84,12 @@ namespace ServerCore.Updater
                 {
                     using (HttpClient client = new HttpClient())
                     {
-                        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ServerCore", "1.0.1"));
-                        if (!string.IsNullOrEmpty(EcoShopModule.Config.GitHubToken))
+                        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ServerCore", "1.0.2"));
+                        
+                        string decryptedToken = EncryptionHelper.Decrypt(EcoShopModule.Config.GitHubToken);
+                        if (!string.IsNullOrEmpty(decryptedToken))
                         {
-                            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", EcoShopModule.Config.GitHubToken);
+                            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", decryptedToken);
                         }
                         
                         string apiUrl = "https://api.github.com/repos/darynx/ServerCore/actions/artifacts";
@@ -82,9 +111,9 @@ namespace ServerCore.Updater
                         }
 
                         var request = new HttpRequestMessage(HttpMethod.Get, downloadUrl);
-                        if (!string.IsNullOrEmpty(EcoShopModule.Config.GitHubToken))
+                        if (!string.IsNullOrEmpty(decryptedToken))
                         {
-                            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", EcoShopModule.Config.GitHubToken);
+                            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", decryptedToken);
                         }
                         
                         using (var response = await client.SendAsync(request))
