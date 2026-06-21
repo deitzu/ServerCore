@@ -19,6 +19,7 @@ namespace ServerCore.Economy.Commands
                     args.Player.SendInfoMessage("/shop add <group> <displayName> <price> - Add rank to shop.");
                     args.Player.SendInfoMessage("/shop del <group> - Remove rank from shop.");
                     args.Player.SendInfoMessage("/shop setprice <group> <price> - Update rank price.");
+                    args.Player.SendInfoMessage("/shop setname <group> <newDisplayName> - Update rank display name.");
                 }
                 return;
             }
@@ -93,6 +94,25 @@ namespace ServerCore.Economy.Commands
                             rPrice.Price = newPrice;
                             EcoShopModule.Config.Write();
                             args.Player.SendSuccessMessage($"Updated price for '{priceGroup}' to {EcoShopModule.FormatCurrency(newPrice)}.");
+                            return;
+
+                        case "setname":
+                            if (args.Parameters.Count < 3)
+                            {
+                                args.Player.SendErrorMessage("Syntax: /shop setname <group> <newDisplayName>");
+                                return;
+                            }
+                            string nameGroup = args.Parameters[1];
+                            string newName = args.Parameters[2];
+                            var rName = EcoShopModule.Config.Ranks.FirstOrDefault(r => r.GroupName.Equals(nameGroup, StringComparison.OrdinalIgnoreCase));
+                            if (rName == null)
+                            {
+                                args.Player.SendErrorMessage($"Rank '{nameGroup}' not found in shop.");
+                                return;
+                            }
+                            rName.DisplayName = newName;
+                            EcoShopModule.Config.Write();
+                            args.Player.SendSuccessMessage($"Updated display name for '{nameGroup}' to '{newName}'.");
                             return;
                     }
                 }
