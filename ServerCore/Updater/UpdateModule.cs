@@ -1,6 +1,7 @@
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.IO.Compression;
+using System.Timers;
 using Newtonsoft.Json.Linq;
 using TShockAPI;
 using ServerCore.Economy;
@@ -9,6 +10,8 @@ namespace ServerCore.Updater
 {
     public static class UpdateModule
     {
+        private static System.Timers.Timer? _updateTimer;
+
         public static void Initialize()
         {
             string stagingPath = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates", "ServerCore.dll");
@@ -39,6 +42,89 @@ namespace ServerCore.Updater
             {
                 HelpText = "Securely sets and encrypts the GitHub token."
             });
+
+            // Set up background auto-update check
+            _updateTimer = new System.Timers.Timer(30 * 60 * 1000); // Every 30 minutes
+            _updateTimer.Elapsed += OnUpdateCheck;
+            _updateTimer.AutoReset = true;
+            _updateTimer.Enabled = true;
+
+            // Initial check on startup
+            Task.Run(() => PerformUpdateCheck(false));
+        }
+
+        private static void OnUpdateCheck(object? sender, ElapsedEventArgs e)
+        {
+            if (EcoShopModule.Config.AutoUpdate)
+            {
+                Task.Run(() => PerformUpdateCheck(true));
+            }
+        }
+
+        private static async Task PerformUpdateCheck(bool silent)
+        {
+            try
+            {
+                using (HttpClient client = new HttpClient())
+                {
+                    client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ServerCore", "1.0.4"));
+                    
+                    string decryptedToken = EncryptionHelper.Decrypt(EcoShopModule.Config.GitHubToken);
+                    if (!string.IsNullOrEmpty(decryptedToken))
+                    {
+                        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", decryptedToken);
+                    }
+                    
+                    string apiUrl = "https://api.github.com/repos/darynx/ServerCore/actions/artifacts";
+                    string jsonResponse = await client.GetStringAsync(apiUrl);
+                    var json = JObject.Parse(jsonResponse);
+                    var latestArtifact = json["artifacts"]?.FirstOrDefault();
+
+                    if (latestArtifact == null) return;
+
+                    long artifactId = latestArtifact["id"]?.Value<long>() ?? 0;
+                    if (artifactId == 0 || artifactId == EcoShopModule.Config.LastArtifactId) return;
+
+                    string downloadUrl = latestArtifact["archive_download_url"]?.ToString();
+                    if (string.IsNullOrEmpty(downloadUrl)) return;
+
+                    TShock.Log.ConsoleInfo($"ServerCore: New version found (ID: {artifactId}). Automatically staging update...");
+
+                    var request = new HttpRequestMessage(HttpMethod.Get, downloadUrl);
+                    if (!string.IsNullOrEmpty(decryptedToken))
+                    {
+                        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", decryptedToken);
+                    }
+                    
+                    using (var response = await client.SendAsync(request))
+                    {
+                        response.EnsureSuccessStatusCode();
+                        byte[] data = await response.Content.ReadAsByteArrayAsync();
+                        
+                        string stagingDir = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates");
+                        if (!Directory.Exists(stagingDir)) Directory.CreateDirectory(stagingDir);
+
+                        string zipPath = Path.Combine(stagingDir, "latest.zip");
+                        File.WriteAllBytes(zipPath, data);
+                        
+                        ZipFile.ExtractToDirectory(zipPath, stagingDir, true);
+                        File.Delete(zipPath);
+
+                        EcoShopModule.Config.LastArtifactId = artifactId;
+                        EcoShopModule.Config.Write();
+
+                        TShock.Log.ConsoleInfo("ServerCore: Update staged successfully. Restart the server to apply.");
+                        if (!silent)
+                        {
+                            TSPlayer.Server.SendSuccessMessage("ServerCore: A new update has been automatically staged. Please restart the server.");
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                TShock.Log.Error($"ServerCore: Automatic update check failed: {ex.Message}");
+            }
         }
 
         private static void SetTokenCommand(CommandArgs args)
@@ -79,74 +165,8 @@ namespace ServerCore.Updater
 
             if (input == "--latest")
             {
-                args.Player.SendInfoMessage("Checking for updates on GitHub...");
-                try
-                {
-                    using (HttpClient client = new HttpClient())
-                    {
-                        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ServerCore", "1.0.3"));
-                        
-                        string decryptedToken = EncryptionHelper.Decrypt(EcoShopModule.Config.GitHubToken);
-                        if (!string.IsNullOrEmpty(decryptedToken))
-                        {
-                            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", decryptedToken);
-                        }
-                        
-                        string apiUrl = "https://api.github.com/repos/darynx/ServerCore/actions/artifacts";
-                        string jsonResponse = await client.GetStringAsync(apiUrl);
-                        var json = JObject.Parse(jsonResponse);
-                        var latestArtifact = json["artifacts"]?.FirstOrDefault();
-
-                        if (latestArtifact == null)
-                        {
-                            args.Player.SendErrorMessage("No artifacts found on GitHub.");
-                            return;
-                        }
-
-                        long artifactId = latestArtifact["id"]?.Value<long>() ?? 0;
-                        if (artifactId != 0 && artifactId == EcoShopModule.Config.LastArtifactId)
-                        {
-                            args.Player.SendInfoMessage("ServerCore is already up to date.");
-                            return;
-                        }
-
-                        string downloadUrl = latestArtifact["archive_download_url"]?.ToString();
-                        if (string.IsNullOrEmpty(downloadUrl))
-                        {
-                            args.Player.SendErrorMessage("Could not retrieve download URL for the artifact.");
-                            return;
-                        }
-
-                        args.Player.SendInfoMessage($"New build found (ID: {artifactId}). Downloading...");
-
-                        var request = new HttpRequestMessage(HttpMethod.Get, downloadUrl);
-                        if (!string.IsNullOrEmpty(decryptedToken))
-                        {
-                            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", decryptedToken);
-                        }
-                        
-                        using (var response = await client.SendAsync(request))
-                        {
-                            response.EnsureSuccessStatusCode();
-                            byte[] data = await response.Content.ReadAsByteArrayAsync();
-                            string zipPath = Path.Combine(stagingDir, "latest.zip");
-                            File.WriteAllBytes(zipPath, data);
-                            
-                            ZipFile.ExtractToDirectory(zipPath, stagingDir, true);
-                            File.Delete(zipPath);
-
-                            // Save the new artifact ID to prevent redundant updates
-                            EcoShopModule.Config.LastArtifactId = artifactId;
-                            EcoShopModule.Config.Write();
-
-                            args.Player.SendSuccessMessage("Latest update staged. Restart to apply.");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    args.Player.SendErrorMessage($"Update failed: {ex.Message}");
-                }
+                args.Player.SendInfoMessage("Manually checking for updates on GitHub...");
+                await PerformUpdateCheck(false);
             }
             else
             {

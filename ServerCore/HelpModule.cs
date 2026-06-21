@@ -14,6 +14,34 @@ namespace ServerCore
 
         private static void ServerCoreHelp(CommandArgs args)
         {
+            if (args.Parameters.Count >= 2 && args.Parameters[0].ToLower() == "autoupdate")
+            {
+                if (!args.Player.HasPermission("servercore.admin"))
+                {
+                    args.Player.SendErrorMessage("You do not have permission to manage automatic updates.");
+                    return;
+                }
+
+                string toggle = args.Parameters[1].ToLower();
+                if (toggle == "on" || toggle == "true")
+                {
+                    Economy.EcoShopModule.Config.AutoUpdate = true;
+                    Economy.EcoShopModule.Config.Write();
+                    args.Player.SendSuccessMessage("Automatic updates enabled.");
+                }
+                else if (toggle == "off" || toggle == "false")
+                {
+                    Economy.EcoShopModule.Config.AutoUpdate = false;
+                    Economy.EcoShopModule.Config.Write();
+                    args.Player.SendSuccessMessage("Automatic updates disabled.");
+                }
+                else
+                {
+                    args.Player.SendErrorMessage("Syntax: /sc autoupdate <on|off>");
+                }
+                return;
+            }
+
             args.Player.SendInfoMessage("--- ServerCore Management Utilities ---");
             
             args.Player.SendInfoMessage("Economy:");
@@ -29,6 +57,7 @@ namespace ServerCore
             args.Player.SendInfoMessage("  /egroup <addcommand|delcommand|listcommand> <group> [cmd] - Manage group permissions.");
             args.Player.SendInfoMessage("  /shop <add|del|setprice|setname|setgroup|list|clear> - In-game shop editor.");
             args.Player.SendInfoMessage("  /scupdate <url|--latest> - Download/Update ServerCore.");
+            args.Player.SendInfoMessage("  /sc autoupdate <on|off> - Toggle automatic updates.");
             args.Player.SendInfoMessage("  /settoken <token> - Securely store GitHub token.");
             
             args.Player.SendInfoMessage("Permissions:");
