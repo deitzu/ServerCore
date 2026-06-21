@@ -14,7 +14,7 @@ namespace ServerCore
         public override string Name => "ServerCore";
         public override string Author => "Gemini CLI, darynx";
         public override string Description => "Core server management utilities for Economy, Groups, and Permissions.";
-        public override Version Version => new Version(1, 0, 1);
+        public override Version Version => new Version(1, 0, 2);
 
         public ServerCore(Main game) : base(game)
         {
