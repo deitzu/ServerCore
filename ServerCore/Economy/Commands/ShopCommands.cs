@@ -20,14 +20,17 @@ namespace ServerCore.Economy.Commands
                     args.Player.SendInfoMessage("/shop del <group> - Remove rank from shop.");
                     args.Player.SendInfoMessage("/shop setprice <group> <price> - Update rank price.");
                     args.Player.SendInfoMessage("/shop setname <group> <newDisplayName> - Update rank display name.");
+                    args.Player.SendInfoMessage("/shop setgroup <oldGroup> <newGroup> - Change rank's TShock group.");
+                    args.Player.SendInfoMessage("/shop clear - Remove all ranks from shop.");
+                    args.Player.SendInfoMessage("/shop list - Detailed admin rank list.");
                 }
                 return;
             }
 
-            if (args.Parameters.Count >= 2)
+            if (args.Parameters.Count >= 1)
             {
                 string sub = args.Parameters[0].ToLower();
-                if (sub == "info")
+                if (sub == "info" && args.Parameters.Count >= 2)
                 {
                     ShowRankInfo(args);
                     return;
@@ -37,6 +40,20 @@ namespace ServerCore.Economy.Commands
                 {
                     switch (sub)
                     {
+                        case "list":
+                            args.Player.SendInfoMessage("--- Admin Rank List ---");
+                            foreach (var r in EcoShopModule.Config.Ranks)
+                            {
+                                args.Player.SendInfoMessage($"Group: {r.GroupName} | Display: {r.DisplayName} | Price: {r.Price}");
+                            }
+                            return;
+
+                        case "clear":
+                            EcoShopModule.Config.Ranks.Clear();
+                            EcoShopModule.Config.Write();
+                            args.Player.SendSuccessMessage("Shop cleared successfully.");
+                            return;
+
                         case "add":
                             if (args.Parameters.Count < 4)
                             {
@@ -61,6 +78,11 @@ namespace ServerCore.Economy.Commands
                             return;
 
                         case "del":
+                            if (args.Parameters.Count < 2)
+                            {
+                                args.Player.SendErrorMessage("Syntax: /shop del <group>");
+                                return;
+                            }
                             string delGroup = args.Parameters[1];
                             var toRemove = EcoShopModule.Config.Ranks.FirstOrDefault(r => r.GroupName.Equals(delGroup, StringComparison.OrdinalIgnoreCase));
                             if (toRemove == null)
@@ -113,6 +135,30 @@ namespace ServerCore.Economy.Commands
                             rName.DisplayName = newName;
                             EcoShopModule.Config.Write();
                             args.Player.SendSuccessMessage($"Updated display name for '{nameGroup}' to '{newName}'.");
+                            return;
+
+                        case "setgroup":
+                            if (args.Parameters.Count < 3)
+                            {
+                                args.Player.SendErrorMessage("Syntax: /shop setgroup <oldGroup> <newGroup>");
+                                return;
+                            }
+                            string oldG = args.Parameters[1];
+                            string newG = args.Parameters[2];
+                            var rGrp = EcoShopModule.Config.Ranks.FirstOrDefault(r => r.GroupName.Equals(oldG, StringComparison.OrdinalIgnoreCase));
+                            if (rGrp == null)
+                            {
+                                args.Player.SendErrorMessage($"Rank '{oldG}' not found in shop.");
+                                return;
+                            }
+                            if (EcoShopModule.Config.Ranks.Any(r => r.GroupName.Equals(newG, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                args.Player.SendErrorMessage($"A rank for group '{newG}' already exists.");
+                                return;
+                            }
+                            rGrp.GroupName = newG;
+                            EcoShopModule.Config.Write();
+                            args.Player.SendSuccessMessage($"Updated group for '{oldG}' to '{newG}'.");
                             return;
                     }
                 }
@@ -173,7 +219,7 @@ namespace ServerCore.Economy.Commands
                 {
                     var cmdDisplayList = g.Select(c => 
                     {
-                        string aliases = c.Names.Count > 1 ? " (" + string.Join(", ", c.Names.Where(n => n != c.Name)) + ")" : "";
+                        string aliases = c.Names.Count > 1 ? "(" + string.Join(", ", c.Names.Where(n => n != c.Name)) + ")" : "";
                         return "/" + c.Name + aliases;
                     });
                     args.Player.SendInfoMessage(string.Join(", ", cmdDisplayList));
