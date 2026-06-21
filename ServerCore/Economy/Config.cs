@@ -16,11 +16,7 @@ namespace ServerCore.Economy
         public string CurrencyFormat { get; set; } = "${0:N0}";
         public string GitHubToken { get; set; } = "";
         public int DefaultBalance { get; set; } = 100;
-        public List<RankItem> Ranks { get; set; } = new List<RankItem>
-        {
-            new RankItem { GroupName = "vip", DisplayName = "VIP", Price = 1000 },
-            new RankItem { GroupName = "mvp", DisplayName = "MVP+", Price = 5000 }
-        };
+        public List<RankItem> Ranks { get; set; } = new List<RankItem>();
 
         public static EcoConfig Read()
         {
@@ -28,6 +24,10 @@ namespace ServerCore.Economy
             if (!File.Exists(path))
             {
                 var config = new EcoConfig();
+                // Add default example ranks only for first-time creation
+                config.Ranks.Add(new RankItem { GroupName = "vip", DisplayName = "VIP", Price = 1000 });
+                config.Ranks.Add(new RankItem { GroupName = "mvp", DisplayName = "MVP+", Price = 5000 });
+                
                 File.WriteAllText(path, JsonConvert.SerializeObject(config, Formatting.Indented));
                 return config;
             }
