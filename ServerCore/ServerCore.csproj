@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="TShock" Version="6.1.0" />
+    <PackageReference Include="Discord.Net" Version="3.17.1" />
   </ItemGroup>
 
 </Project>

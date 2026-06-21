@@ -18,6 +18,59 @@ namespace ServerCore.Economy
             sqlCreator.EnsureTableStructure(new SqlTable("EcoShop_Balances",
                 new SqlColumn("AccountID", MySqlDbType.Int32) { Primary = true },
                 new SqlColumn("Balance", MySqlDbType.Int32)));
+
+            sqlCreator.EnsureTableStructure(new SqlTable("Discord_Links",
+                new SqlColumn("DiscordID", MySqlDbType.Int64) { Primary = true },
+                new SqlColumn("AccountID", MySqlDbType.Int32)));
+
+            sqlCreator.EnsureTableStructure(new SqlTable("Discord_Verify",
+                new SqlColumn("AccountID", MySqlDbType.Int32) { Primary = true },
+                new SqlColumn("Code", MySqlDbType.Text),
+                new SqlColumn("Expiry", MySqlDbType.Text)));
+        }
+
+        public void LinkAccount(ulong discordId, int accountId)
+        {
+            _db.Query("INSERT OR REPLACE INTO Discord_Links (DiscordID, AccountID) VALUES (@0, @1)", (long)discordId, accountId);
+        }
+
+        public int GetLinkedAccount(ulong discordId)
+        {
+            using (var reader = _db.QueryReader("SELECT AccountID FROM Discord_Links WHERE DiscordID = @0", (long)discordId))
+            {
+                if (reader.Read())
+                {
+                    return reader.Get<int>("AccountID");
+                }
+            }
+            return -1;
+        }
+
+        public void SetVerificationCode(int accountId, string code, DateTime expiry)
+        {
+            _db.Query("INSERT OR REPLACE INTO Discord_Verify (AccountID, Code, Expiry) VALUES (@0, @1, @2)", 
+                accountId, code, expiry.ToString("o"));
+        }
+
+        public int GetAccountByCode(string code)
+        {
+            using (var reader = _db.QueryReader("SELECT AccountID, Expiry FROM Discord_Verify WHERE Code = @0", code))
+            {
+                if (reader.Read())
+                {
+                    DateTime expiry = DateTime.Parse(reader.Get<string>("Expiry"));
+                    if (DateTime.UtcNow <= expiry)
+                    {
+                        return reader.Get<int>("AccountID");
+                    }
+                }
+            }
+            return -1;
+        }
+
+        public void RemoveVerificationCode(int accountId)
+        {
+            _db.Query("DELETE FROM Discord_Verify WHERE AccountID = @0", accountId);
         }
 
         public int GetBalance(int accountId, int defaultBalance)

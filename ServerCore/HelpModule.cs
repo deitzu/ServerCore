@@ -57,8 +57,11 @@ namespace ServerCore
             args.Player.SendInfoMessage("  /egroup <addcommand|delcommand|listcommand> <group> [cmd] - Manage group permissions.");
             args.Player.SendInfoMessage("  /shop <add|del|setprice|setname|setgroup|list|clear> - In-game shop editor.");
             args.Player.SendInfoMessage("  /scupdate <url|--latest> - Download/Update ServerCore.");
-            args.Player.SendInfoMessage("  /sc autoupdate <on|off> - Toggle automatic updates.");
+            args.Player.SendInfoMessage("  /sc autoupdate <on|off> - Toggle background automatic updates.");
+            args.Player.SendInfoMessage("  /link - Start Discord account linking process.");
             args.Player.SendInfoMessage("  /settoken <token> - Securely store GitHub token.");
+            args.Player.SendInfoMessage("  /setdiscordtoken <token> - Securely store Discord bot token.");
+
             
             args.Player.SendInfoMessage("Permissions:");
             args.Player.SendInfoMessage("  /findperm <command> - Lookup command permissions.");

@@ -1,6 +1,6 @@
 # ServerCore
 
-ServerCore is a TShock plugin for Terraria 1.4.5.x, targeting .NET 9. This plugin provides administrative utilities for economy, rank management, and permission lookups.
+ServerCore is a TShock plugin for Terraria 1.4.5.x, targeting .NET 9. This plugin provides administrative utilities for economy, rank management, permission lookups, and Discord integration.
 
 ## Modules
 
@@ -13,6 +13,10 @@ ServerCore is a TShock plugin for Terraria 1.4.5.x, targeting .NET 9. This plugi
 ### EasyGroup & Permissions
 *   **Group Management**: Manage group permissions using command names instead of raw nodes.
 *   **Permission Lookup**: Find required permissions for commands or list all permissions accessible by a group.
+
+### Discord Bridge
+*   **Account Linking**: Link Discord User IDs to TShock Account IDs.
+*   **Remote Console**: Run in-game commands from Discord with full permission synchronization.
 
 ## Command Reference
 
@@ -33,7 +37,21 @@ ServerCore is a TShock plugin for Terraria 1.4.5.x, targeting .NET 9. This plugi
 *   `/shop <add|del|setprice|setname|setgroup|list|clear>`: In-game shop editor.
 *   `/scupdate <url|--latest>`: Download and stage an update.
 *   `/sc autoupdate <on|off>`: Toggle background automatic updates.
-*   `/settoken <token>`: Securely encrypt and store your GitHub token.
+*   `/link`: Generate a verification code to link your Discord account.
+*   `/settoken <token>`: Securely store GitHub token.
+*   `/setdiscordtoken <token>`: Securely store Discord bot token.
+
+## Discord Integration Setup
+
+1.  **Bot Setup**: Create a Discord Bot on the [Discord Developer Portal](https://discord.com/developers/applications). Ensure **"Message Content Intent"** is enabled in the Bot settings.
+2.  **Configuration**:
+    *   In-game, run `/setdiscordtoken <your_bot_token>`.
+    *   Find your designated Discord Channel ID and update `DiscordChannelId` in `tshock/ecoshop.json`.
+    *   Restart the server.
+3.  **Linking**:
+    *   In Terraria, run `/link` to get a 6-digit code.
+    *   On Discord, send a Direct Message to the bot: `!link <code>`.
+4.  **Usage**: You can now run TShock commands in the designated Discord channel using your server's prefix (default `/`).
 
 ## Update System
 
@@ -42,11 +60,6 @@ ServerCore can periodically check for new build artifacts on GitHub. If a new ve
 
 1.  **Configure Token**: Run `/settoken <your_github_token>` to allow access to your repository artifacts.
 2.  **Enable Feature**: Run `/sc autoupdate on`.
-3.  **Operation**: The plugin checks for updates every 30 minutes. When a new version is found, it is downloaded to the staging area.
-4.  **Application**: Staged updates are applied automatically during the next server startup.
-
-### Manual Updates
-Run `/scupdate --latest` to manually trigger an update check and download the most recent GitHub build artifact.
 
 ## Build & Installation
 1.  Ensure [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) is installed.
@@ -57,5 +70,6 @@ Run `/scupdate --latest` to manually trigger an update check and download the mo
 ### Configuration
 The plugin generates its config at `tshock/ecoshop.json`.
 *   **CurrencyFormat**: Supports custom C# string formatting (e.g., `"${0:N0}"`).
-*   **GitHubToken**: Stores the encrypted token.
-*   **AutoUpdate**: Boolean flag to enable or disable background update checks.
+*   **GitHubToken**: Stores the encrypted GitHub token.
+*   **DiscordToken**: Stores the encrypted Discord Bot token.
+*   **AutoUpdate**: Boolean flag for background update checks.
