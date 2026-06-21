@@ -1,6 +1,6 @@
 # ServerCore
 
-ServerCore is a professional TShock plugin for Terraria 1.4.5.x, targeting .NET 9. This plugin provides administrative utilities for economy, rank management, and permission lookups.
+ServerCore is a TShock plugin for Terraria 1.4.5.x, targeting .NET 9. This plugin provides administrative utilities for economy, rank management, and permission lookups.
 
 ## Modules
 
@@ -32,19 +32,21 @@ ServerCore is a professional TShock plugin for Terraria 1.4.5.x, targeting .NET 
 *   `/egroup <addcommand|delcommand|listcommand> <group> [cmd]`: Manage group permissions.
 *   `/shop <add|del|setprice|setname|setgroup|list|clear>`: In-game shop editor.
 *   `/scupdate <url|--latest>`: Download and stage an update.
+*   `/sc autoupdate <on|off>`: Toggle background automatic updates.
 *   `/settoken <token>`: Securely encrypt and store your GitHub token.
 
-## How to Use Auto-Updates (Advanced)
+## Update System
 
-To enable secure, automated updates from a private GitHub repository:
+### Automated Background Updates
+ServerCore can periodically check for new build artifacts on GitHub. If a new version is detected and `autoupdate` is enabled, the plugin will stage the update for the next server restart.
 
-1.  **Generate a Token**: Create a [GitHub Personal Access Token](https://github.com/settings/tokens) (classic) with the `repo` scope.
-2.  **Encrypt the Token**: In-game, run `/settoken <your_github_token>`. The plugin will encrypt this using AES-256 and save only the ciphertext to your config.
-3.  **Perform Update**: Run `/scupdate --latest`. The plugin will automatically:
-    *   Find the latest build artifact from your GitHub Actions.
-    *   Download and extract the ZIP.
-    *   Stage the new `ServerCore.dll` for the next restart.
-4.  **Finalize**: Restart your server. The plugin will swap the files during the boot sequence.
+1.  **Configure Token**: Run `/settoken <your_github_token>` to allow access to your repository artifacts.
+2.  **Enable Feature**: Run `/sc autoupdate on`.
+3.  **Operation**: The plugin checks for updates every 30 minutes. When a new version is found, it is downloaded to the staging area.
+4.  **Application**: Staged updates are applied automatically during the next server startup.
+
+### Manual Updates
+Run `/scupdate --latest` to manually trigger an update check and download the most recent GitHub build artifact.
 
 ## Build & Installation
 1.  Ensure [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) is installed.
@@ -55,4 +57,5 @@ To enable secure, automated updates from a private GitHub repository:
 ### Configuration
 The plugin generates its config at `tshock/ecoshop.json`.
 *   **CurrencyFormat**: Supports custom C# string formatting (e.g., `"${0:N0}"`).
-*   **GitHubToken**: Stores the encrypted token (do not edit manually).
+*   **GitHubToken**: Stores the encrypted token.
+*   **AutoUpdate**: Boolean flag to enable or disable background update checks.
