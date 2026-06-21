@@ -61,7 +61,7 @@ namespace ServerCore.Updater
             }
         }
 
-        private static async Task PerformUpdateCheck(bool silent)
+        private static async Task PerformUpdateCheck(bool silent, bool force = false)
         {
             try
             {
@@ -80,13 +80,25 @@ namespace ServerCore.Updater
                     var json = JObject.Parse(jsonResponse);
                     var latestArtifact = json["artifacts"]?.FirstOrDefault();
 
-                    if (latestArtifact == null) return;
+                    if (latestArtifact == null)
+                    {
+                        if (!silent) TSPlayer.Server.SendErrorMessage("ServerCore: No artifacts found on GitHub.");
+                        return;
+                    }
 
                     long artifactId = latestArtifact["id"]?.Value<long>() ?? 0;
-                    if (artifactId == 0 || artifactId == EcoShopModule.Config.LastArtifactId) return;
+                    if (!force && artifactId != 0 && artifactId == EcoShopModule.Config.LastArtifactId)
+                    {
+                        if (!silent) TSPlayer.Server.SendInfoMessage("ServerCore: You are already running the latest build.");
+                        return;
+                    }
 
                     string downloadUrl = latestArtifact["archive_download_url"]?.ToString();
-                    if (string.IsNullOrEmpty(downloadUrl)) return;
+                    if (string.IsNullOrEmpty(downloadUrl))
+                    {
+                        if (!silent) TSPlayer.Server.SendErrorMessage("ServerCore: Download URL not found.");
+                        return;
+                    }
 
                     TShock.Log.ConsoleInfo($"ServerCore: New version found (ID: {artifactId}). Automatically staging update...");
 
@@ -163,10 +175,10 @@ namespace ServerCore.Updater
             if (!Directory.Exists(stagingDir))
                 Directory.CreateDirectory(stagingDir);
 
-            if (input == "--latest")
+            if (input == "--latest" || input == "-f")
             {
-                args.Player.SendInfoMessage("Manually checking for updates on GitHub...");
-                await PerformUpdateCheck(false);
+                args.Player.SendInfoMessage("Checking for updates on GitHub...");
+                await PerformUpdateCheck(false, input == "-f");
             }
             else
             {
