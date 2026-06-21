@@ -30,7 +30,7 @@ ServerCore is a TShock plugin for Terraria 1.4.5.x, targeting .NET 9. This plugi
 ### Administration
 *   `/eco <give|take|set|reload> <player> <amount>`: Manage server economy.
 *   `/egroup <addcommand|delcommand|listcommand> <group> [cmd]`: Manage group permissions.
-*   `/shop <add|del|setprice|setname>`: In-game shop configuration editor.
+*   `/shop <add|del|setprice|setname|setgroup|list|clear>`: In-game shop configuration editor.
 *   `/scupdate <url|--latest>`: Download and stage an update.
 
 ## Build & Installation
