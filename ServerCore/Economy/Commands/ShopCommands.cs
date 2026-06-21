@@ -14,13 +14,88 @@ namespace ServerCore.Economy.Commands
                 args.Player.SendInfoMessage("/shop - List all ranks available for purchase.");
                 args.Player.SendInfoMessage("/shop info <rankName> - View detailed info about a rank.");
                 args.Player.SendInfoMessage("/buyrank <rankName> - Buy a specific rank from the shop.");
+                if (args.Player.HasPermission("ecoshop.admin.manage"))
+                {
+                    args.Player.SendInfoMessage("/shop add <group> <displayName> <price> - Add rank to shop.");
+                    args.Player.SendInfoMessage("/shop del <group> - Remove rank from shop.");
+                    args.Player.SendInfoMessage("/shop setprice <group> <price> - Update rank price.");
+                }
                 return;
             }
 
-            if (args.Parameters.Count >= 2 && args.Parameters[0].ToLower() == "info")
+            if (args.Parameters.Count >= 2)
             {
-                ShowRankInfo(args);
-                return;
+                string sub = args.Parameters[0].ToLower();
+                if (sub == "info")
+                {
+                    ShowRankInfo(args);
+                    return;
+                }
+
+                if (args.Player.HasPermission("ecoshop.admin.manage"))
+                {
+                    switch (sub)
+                    {
+                        case "add":
+                            if (args.Parameters.Count < 4)
+                            {
+                                args.Player.SendErrorMessage("Syntax: /shop add <group> <displayName> <price>");
+                                return;
+                            }
+                            string group = args.Parameters[1];
+                            string display = args.Parameters[2];
+                            if (!int.TryParse(args.Parameters[3], out int price))
+                            {
+                                args.Player.SendErrorMessage("Invalid price.");
+                                return;
+                            }
+                            if (EcoShopModule.Config.Ranks.Any(r => r.GroupName.Equals(group, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                args.Player.SendErrorMessage($"Rank '{group}' already exists in shop.");
+                                return;
+                            }
+                            EcoShopModule.Config.Ranks.Add(new RankItem { GroupName = group, DisplayName = display, Price = price });
+                            EcoShopModule.Config.Write();
+                            args.Player.SendSuccessMessage($"Added '{display}' ({group}) to shop for {EcoShopModule.FormatCurrency(price)}.");
+                            return;
+
+                        case "del":
+                            string delGroup = args.Parameters[1];
+                            var toRemove = EcoShopModule.Config.Ranks.FirstOrDefault(r => r.GroupName.Equals(delGroup, StringComparison.OrdinalIgnoreCase));
+                            if (toRemove == null)
+                            {
+                                args.Player.SendErrorMessage($"Rank '{delGroup}' not found in shop.");
+                                return;
+                            }
+                            EcoShopModule.Config.Ranks.Remove(toRemove);
+                            EcoShopModule.Config.Write();
+                            args.Player.SendSuccessMessage($"Removed rank '{delGroup}' from shop.");
+                            return;
+
+                        case "setprice":
+                            if (args.Parameters.Count < 3)
+                            {
+                                args.Player.SendErrorMessage("Syntax: /shop setprice <group> <price>");
+                                return;
+                            }
+                            string priceGroup = args.Parameters[1];
+                            if (!int.TryParse(args.Parameters[2], out int newPrice))
+                            {
+                                args.Player.SendErrorMessage("Invalid price.");
+                                return;
+                            }
+                            var rPrice = EcoShopModule.Config.Ranks.FirstOrDefault(r => r.GroupName.Equals(priceGroup, StringComparison.OrdinalIgnoreCase));
+                            if (rPrice == null)
+                            {
+                                args.Player.SendErrorMessage($"Rank '{priceGroup}' not found in shop.");
+                                return;
+                            }
+                            rPrice.Price = newPrice;
+                            EcoShopModule.Config.Write();
+                            args.Player.SendSuccessMessage($"Updated price for '{priceGroup}' to {EcoShopModule.FormatCurrency(newPrice)}.");
+                            return;
+                    }
+                }
             }
 
             args.Player.SendInfoMessage("--- Rank Shop ---");
