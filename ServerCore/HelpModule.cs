@@ -27,6 +27,7 @@ namespace ServerCore
             args.Player.SendInfoMessage("Administration:");
             args.Player.SendInfoMessage("  /eco <give|take|set|reload> <player> <amount> - Manage economy.");
             args.Player.SendInfoMessage("  /egroup <addcommand|delcommand|listcommand> <group> [cmd] - Manage group permissions.");
+            args.Player.SendInfoMessage("  /shop <add|del|setprice|setname|setgroup|list|clear> - In-game shop editor.");
             args.Player.SendInfoMessage("  /scupdate <url|--latest> - Download/Update ServerCore.");
             
             args.Player.SendInfoMessage("Permissions:");
