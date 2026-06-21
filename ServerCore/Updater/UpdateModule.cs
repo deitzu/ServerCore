@@ -16,15 +16,17 @@ namespace ServerCore.Updater
 
             if (File.Exists(stagingPath))
             {
+                TShock.Log.Info("ServerCore: Pending update detected. Attempting to apply...");
                 try
                 {
                     File.Copy(stagingPath, targetPath, true);
+                    TShock.Log.Info("ServerCore: File swap successful.");
                     File.Delete(stagingPath);
-                    TShock.Log.Info("ServerCore updated successfully to the latest version.");
+                    TShock.Log.Info("ServerCore: Update completed successfully.");
                 }
                 catch (Exception ex)
                 {
-                    TShock.Log.Error($"Failed to update ServerCore: {ex.Message}");
+                    TShock.Log.Error($"ServerCore: Failed to apply update during startup: {ex.Message}");
                 }
             }
 
