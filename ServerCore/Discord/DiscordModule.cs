@@ -13,6 +13,17 @@ namespace ServerCore.Discord
 
         public static async void Initialize()
         {
+            // Always Register In-Game Commands first
+            TShockAPI.Commands.ChatCommands.Add(new Command("servercore.user", LinkCommand, "link")
+            {
+                HelpText = "Generates a code to link your Discord account."
+            });
+
+            TShockAPI.Commands.ChatCommands.Add(new Command("servercore.admin", SetDiscordTokenCommand, "setdiscordtoken")
+            {
+                HelpText = "Sets and encrypts the Discord bot token."
+            });
+
             if (!EcoShopModule.Config.DiscordEnabled) return;
 
             _decryptedToken = EncryptionHelper.Decrypt(EcoShopModule.Config.DiscordToken);
@@ -40,17 +51,6 @@ namespace ServerCore.Discord
             {
                 TShock.Log.Error($"ServerCore: Discord login failed: {ex.Message}");
             }
-
-            // Register In-Game Commands
-            TShockAPI.Commands.ChatCommands.Add(new Command("servercore.user", LinkCommand, "link")
-            {
-                HelpText = "Generates a code to link your Discord account."
-            });
-
-            TShockAPI.Commands.ChatCommands.Add(new Command("servercore.admin", SetDiscordTokenCommand, "setdiscordtoken")
-            {
-                HelpText = "Sets and encrypts the Discord bot token."
-            });
         }
 
         public static async Task Shutdown()
