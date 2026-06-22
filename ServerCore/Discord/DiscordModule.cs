@@ -89,7 +89,8 @@ namespace ServerCore.Discord
         {
             if (message.Author.IsBot) return;
 
-            TShock.Log.Info($"ServerCore (Discord): Received message from {message.Author.Username} in {message.Channel.Name}: {message.Content}");
+            // DEBUG LOG: See every message from every channel
+            TShock.Log.Info($"ServerCore (Discord Debug): Bot sees message from {message.Author.Username} in channel {message.Channel.Name} (ID: {message.Channel.Id}) with content: {message.Content}");
 
             // Handle Direct Messages for Linking
             if (message.Channel is IDMChannel)
