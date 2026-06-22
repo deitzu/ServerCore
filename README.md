@@ -1,3 +1,5 @@
+warning: this is ai slop
+
 # ServerCore
 
 ServerCore is a TShock plugin for Terraria 1.4.5.x, targeting .NET 9. This plugin provides administrative utilities for economy, rank management, permission lookups, and Discord integration.
