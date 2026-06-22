@@ -26,14 +26,35 @@ namespace ServerCore
 
         public override void Initialize()
         {
-            // Initialize Modules
-            EncryptionHelper.Initialize(); // Must be first for key loading
-            UpdateModule.Initialize(); 
-            EcoShopModule.Initialize(TShock.DB);
-            FindPermsModule.Initialize();
-            EasyGroupModule.Initialize();
-            HelpModule.Initialize();
-            DiscordModule.Initialize();
+            TShock.Log.ConsoleInfo("ServerCore: Starting module initialization...");
+            try
+            {
+                // Initialize Modules
+                EncryptionHelper.Initialize();
+                TShock.Log.ConsoleInfo("ServerCore: EncryptionHelper initialized.");
+                
+                UpdateModule.Initialize(); 
+                TShock.Log.ConsoleInfo("ServerCore: UpdateModule initialized.");
+                
+                EcoShopModule.Initialize(TShock.DB);
+                TShock.Log.ConsoleInfo("ServerCore: EcoShopModule initialized.");
+                
+                FindPermsModule.Initialize();
+                TShock.Log.ConsoleInfo("ServerCore: FindPermsModule initialized.");
+                
+                EasyGroupModule.Initialize();
+                TShock.Log.ConsoleInfo("ServerCore: EasyGroupModule initialized.");
+                
+                HelpModule.Initialize();
+                TShock.Log.ConsoleInfo("ServerCore: HelpModule initialized.");
+                
+                TShock.Log.ConsoleInfo("ServerCore: Starting DiscordModule...");
+                DiscordModule.Initialize();
+            }
+            catch (Exception ex)
+            {
+                TShock.Log.Error($"ServerCore: Fatal error during initialization: {ex}");
+            }
 
             ServerApi.Hooks.GameUpdate.Register(this, OnGameUpdate);
         }

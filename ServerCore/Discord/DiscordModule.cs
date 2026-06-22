@@ -11,8 +11,9 @@ namespace ServerCore.Discord
         private static DiscordSocketClient? _client;
         private static string _decryptedToken = "";
 
-        public static async void Initialize()
+        public static void Initialize()
         {
+            TShock.Log.ConsoleInfo("ServerCore (Discord): Initializing module...");
             // Always Register In-Game Commands first
             TShockAPI.Commands.ChatCommands.Add(new Command("servercore.user", LinkCommand, "link")
             {
@@ -24,33 +25,43 @@ namespace ServerCore.Discord
                 HelpText = "Sets and encrypts the Discord bot token."
             });
 
-            if (!EcoShopModule.Config.DiscordEnabled) return;
+            if (!EcoShopModule.Config.DiscordEnabled)
+            {
+                TShock.Log.ConsoleInfo("ServerCore (Discord): Module disabled in config.");
+                return;
+            }
 
             _decryptedToken = EncryptionHelper.Decrypt(EcoShopModule.Config.DiscordToken);
             if (string.IsNullOrEmpty(_decryptedToken))
             {
-                TShock.Log.Error("ServerCore: Discord token is empty or invalid. Discord integration disabled.");
+                TShock.Log.Error("ServerCore (Discord): Decrypted token is empty. Bot will not start.");
                 return;
             }
 
-            _client = new DiscordSocketClient(new DiscordSocketConfig
+            TShock.Log.ConsoleInfo("ServerCore (Discord): Starting background connection task...");
+            // Start the bot in a background task to avoid blocking and capture errors
+            Task.Run(async () =>
             {
-                GatewayIntents = GatewayIntents.AllUnprivileged | GatewayIntents.MessageContent | GatewayIntents.DirectMessages
+                try
+                {
+                    _client = new DiscordSocketClient(new DiscordSocketConfig
+                    {
+                        GatewayIntents = GatewayIntents.AllUnprivileged | GatewayIntents.MessageContent | GatewayIntents.DirectMessages
+                    });
+
+                    _client.Log += LogAsync;
+                    _client.Ready += ReadyAsync;
+                    _client.MessageReceived += MessageReceivedAsync;
+
+                    TShock.Log.ConsoleInfo("ServerCore (Discord): Logging in...");
+                    await _client.LoginAsync(TokenType.Bot, _decryptedToken);
+                    await _client.StartAsync();
+                }
+                catch (Exception ex)
+                {
+                    TShock.Log.Error($"ServerCore (Discord): Fatal background task error: {ex}");
+                }
             });
-
-            _client.Log += LogAsync;
-            _client.Ready += ReadyAsync;
-            _client.MessageReceived += MessageReceivedAsync;
-
-            try
-            {
-                await _client.LoginAsync(TokenType.Bot, _decryptedToken);
-                await _client.StartAsync();
-            }
-            catch (Exception ex)
-            {
-                TShock.Log.Error($"ServerCore: Discord login failed: {ex.Message}");
-            }
         }
 
         public static async Task Shutdown()
@@ -77,6 +88,8 @@ namespace ServerCore.Discord
         private static async Task MessageReceivedAsync(SocketMessage message)
         {
             if (message.Author.IsBot) return;
+
+            TShock.Log.Info($"ServerCore (Discord): Received message from {message.Author.Username} in {message.Channel.Name}: {message.Content}");
 
             // Handle Direct Messages for Linking
             if (message.Channel is IDMChannel)
