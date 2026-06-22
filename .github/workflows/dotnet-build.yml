@@ -27,4 +27,8 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: ServerCore-dll
-        path: ServerCore/bin/Release/net9.0/ServerCore.dll
+        path: |
+          ServerCore/bin/Release/net9.0/ServerCore.dll
+          ServerCore/bin/Release/net9.0/Discord.Net.*.dll
+          ServerCore/bin/Release/net9.0/Microsoft.Bcl.AsyncInterfaces.dll
+          ServerCore/bin/Release/net9.0/Microsoft.Extensions.*.dll

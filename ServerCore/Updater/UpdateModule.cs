@@ -14,22 +14,30 @@ namespace ServerCore.Updater
 
         public static void Initialize()
         {
-            string stagingPath = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates", "ServerCore.dll");
-            string targetPath = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "ServerCore.dll");
+            string stagingDir = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates");
+            string pluginDir = Path.Combine(TShock.SavePath, "..", "ServerPlugins");
 
-            if (File.Exists(stagingPath))
+            if (Directory.Exists(stagingDir))
             {
-                TShock.Log.Info("ServerCore: Pending update detected. Attempting to apply...");
-                try
+                var files = Directory.GetFiles(stagingDir);
+                if (files.Length > 0)
                 {
-                    File.Copy(stagingPath, targetPath, true);
-                    TShock.Log.Info("ServerCore: File swap successful.");
-                    File.Delete(stagingPath);
-                    TShock.Log.Info("ServerCore: Update completed successfully.");
-                }
-                catch (Exception ex)
-                {
-                    TShock.Log.Error($"ServerCore: Failed to apply update during startup: {ex.Message}");
+                    TShock.Log.Info($"ServerCore: Pending update detected ({files.Length} files). Attempting to apply...");
+                    try
+                    {
+                        foreach (var file in files)
+                        {
+                            string fileName = Path.GetFileName(file);
+                            string destPath = Path.Combine(pluginDir, fileName);
+                            File.Copy(file, destPath, true);
+                            File.Delete(file);
+                        }
+                        TShock.Log.Info("ServerCore: Update files applied successfully.");
+                    }
+                    catch (Exception ex)
+                    {
+                        TShock.Log.Error($"ServerCore: Failed to apply update during startup: {ex.Message}");
+                    }
                 }
             }
 
