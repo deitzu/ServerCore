@@ -26,6 +26,9 @@ namespace ServerCore
 
         public override void Initialize()
         {
+            Console.WriteLine("======================================");
+            Console.WriteLine("SERVERCORE IS LOADING NOW");
+            Console.WriteLine("======================================");
             TShock.Log.ConsoleInfo("ServerCore: Starting module initialization...");
             try
             {
