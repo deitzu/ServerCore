@@ -35,7 +35,7 @@ namespace ServerCore.Discord
 
             _client = new DiscordSocketClient(new DiscordSocketConfig
             {
-                GatewayIntents = GatewayIntents.GuildMessages | GatewayIntents.MessageContent | GatewayIntents.DirectMessages
+                GatewayIntents = GatewayIntents.AllUnprivileged | GatewayIntents.MessageContent | GatewayIntents.DirectMessages
             });
 
             _client.Log += LogAsync;
@@ -81,6 +81,7 @@ namespace ServerCore.Discord
             // Handle Direct Messages for Linking
             if (message.Channel is IDMChannel)
             {
+                TShock.Log.Info($"ServerCore (Discord DM): Received DM from {message.Author.Username}");
                 if (message.Content.StartsWith("!link "))
                 {
                     await HandleLinkCode(message);
@@ -93,7 +94,16 @@ namespace ServerCore.Discord
             {
                 if (message.Content.StartsWith(EcoShopModule.Config.DiscordCommandPrefix))
                 {
+                    TShock.Log.Info($"ServerCore (Discord): Executing command from {message.Author.Username}: {message.Content}");
                     await HandleDiscordCommand(message);
+                }
+            }
+            else
+            {
+                // Optional: Log received messages in other channels if prefix is detected to help debug ID issues
+                if (message.Content.StartsWith(EcoShopModule.Config.DiscordCommandPrefix))
+                {
+                    TShock.Log.Info($"ServerCore (Discord): Prefix detected in wrong channel. Channel ID: {message.Channel.Id}, Configured: {EcoShopModule.Config.DiscordChannelId}");
                 }
             }
         }
@@ -138,9 +148,16 @@ namespace ServerCore.Discord
             // Execute on main thread to be safe with TShock/Terraria
             ServerCore.NextTick(() =>
             {
-                if (!TShockAPI.Commands.HandleCommand(discordPlayer, "/" + commandText))
+                try
                 {
-                    message.Channel.SendMessageAsync(":question: Command not found or execution failed.").Wait();
+                    if (!TShockAPI.Commands.HandleCommand(discordPlayer, "/" + commandText))
+                    {
+                        message.Channel.SendMessageAsync(":question: Command not found or execution failed.").Wait();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    TShock.Log.Error($"ServerCore (Discord): Command error: {ex}");
                 }
             });
         }
