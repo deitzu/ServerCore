@@ -166,7 +166,7 @@ namespace ServerCore.Discord
                 {
                     if (!TShockAPI.Commands.HandleCommand(discordPlayer, "/" + commandText))
                     {
-                        message.Channel.SendMessageAsync(":question: Command not found or execution failed.").Wait();
+                        message.Channel.SendMessageAsync(":question: Command not found or execution failed.");
                     }
                 }
                 catch (Exception ex)

@@ -2,6 +2,7 @@ using Discord;
 using Discord.WebSocket;
 using TShockAPI;
 using TShockAPI.DB;
+using System.Threading.Tasks;
 
 namespace ServerCore.Discord
 {
@@ -16,28 +17,40 @@ namespace ServerCore.Discord
             Group = TShock.Groups.GetGroupByName(account.Group);
         }
 
-        public override void SendMessage(string msg, byte red, byte green, byte blue)
+        private void SendToDiscord(string msg, string prefix = "")
         {
             string cleanMsg = CoreUtils.CleanColorTags(msg);
-            _channel.SendMessageAsync($"**[Server]** {cleanMsg}").Wait();
+            // Run in background to avoid blocking the game thread
+            Task.Run(async () => {
+                try 
+                {
+                    await _channel.SendMessageAsync($"{prefix}{cleanMsg}");
+                }
+                catch (Exception ex)
+                {
+                    TShock.Log.Error($"ServerCore (Discord): Failed to send message: {ex.Message}");
+                }
+            });
+        }
+
+        public override void SendMessage(string msg, byte red, byte green, byte blue)
+        {
+            SendToDiscord(msg, "**[Server]** ");
         }
 
         public override void SendErrorMessage(string msg)
         {
-            string cleanMsg = CoreUtils.CleanColorTags(msg);
-            _channel.SendMessageAsync($":x: **Error:** {cleanMsg}").Wait();
+            SendToDiscord(msg, ":x: **Error:** ");
         }
 
         public override void SendSuccessMessage(string msg)
         {
-            string cleanMsg = CoreUtils.CleanColorTags(msg);
-            _channel.SendMessageAsync($":white_check_mark: {cleanMsg}").Wait();
+            SendToDiscord(msg, ":white_check_mark: ");
         }
 
         public override void SendInfoMessage(string msg)
         {
-            string cleanMsg = CoreUtils.CleanColorTags(msg);
-            _channel.SendMessageAsync($":information_source: {cleanMsg}").Wait();
+            SendToDiscord(msg, ":information_source: ");
         }
     }
 }
