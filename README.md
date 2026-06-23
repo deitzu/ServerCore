@@ -1,75 +1,81 @@
 # ServerCore
 
-ServerCore is a TShock plugin for Terraria 1.4.5.x, targeting .NET 9. This plugin provides administrative utilities for economy, rank management, permission lookups, and Discord integration.
+ServerCore is a comprehensive management plugin for TShock 6 (Terraria 1.4.5.x), targeting .NET 9. It provides a modular suite of administrative utilities, including an integrated economy system, rank shop, simplified group management, and a Discord bridge.
 
-## Modules
+## Core Modules
 
-### Economy
-*   **Persistent Balances**: SQLite-based balance tracking.
-*   **Rank Shop**: System for purchasing TShock groups with live prefix/suffix detection.
-*   **Management**: Admin tools for balance modification and in-game shop editing.
-*   **Leaderboard**: `/lb` command for displaying top balances.
+### 💰 Economy & Shop
+*   **Persistent Balances**: Robust SQLite-based currency tracking for all accounts.
+*   **In-Game Shop Editor**: Complete administrative control over the rank shop directly from the server console or in-game chat.
+*   **Rank Management**: Seamlessly buy TShock groups/ranks with live detection of prefixes and suffixes.
+*   **Leaderboards**: Global wealth tracking via the `/lb` command.
 
-### EasyGroup & Permissions
-*   **Group Management**: Manage group permissions using command names instead of raw nodes.
-*   **Permission Lookup**: Find required permissions for commands or list all permissions accessible by a group.
+### 🛡️ EasyGroup & Permissions
+*   **Command-Based Permissions**: Grant or revoke group access using actual command names instead of manually looking up permission nodes.
+*   **Compact Permission Display**: Clean, grouped output of permissions and accessible commands in rank info views.
+*   **Advanced Lookup**: Comprehensive tools to find required permissions for any registered server command.
 
-### Discord Bridge
-*   **Account Linking**: Link Discord User IDs to TShock Account IDs.
-*   **Remote Console**: Run in-game commands from Discord with full permission synchronization.
+### 🤖 Discord Bridge
+*   **Account Linking**: Securely link Discord User IDs to TShock Account IDs via verification codes.
+*   **Remote Console**: Execute in-game commands from a designated Discord channel with full permission parity.
+*   **Secure Authentication**: Industry-standard AES-256 encryption for bot tokens.
+
+### 🔄 Auto-Update System
+*   **GitHub Integration**: Automated detection of new build artifacts from GitHub Actions.
+*   **Background Updates**: Optional periodic checks (every 30 minutes) to keep the plugin updated automatically.
+*   **Safe Swapping**: Atomic file replacement during the server boot sequence to prevent memory corruption.
+
+---
 
 ## Command Reference
 
 ### General
-*   `/servercore` (or `/sc`): Display the main help menu.
+*   `/servercore` (or `/sc`): Display the main management interface and command list.
 
 ### Economy & Shop
-*   `/balance [player]`: View your balance or another player's.
-*   `/pay <player> <amount>`: Transfer currency.
-*   `/lb [limit]`: Display the top wealth leaderboard.
-*   `/shop`: List available ranks.
-*   `/shop info <rank>`: View detailed rank info and accessible commands.
-*   `/buyrank <rank>`: Purchase a rank.
+*   `/balance [player]`: Check current currency balance.
+*   `/pay <player> <amount>`: Transfer currency to another user.
+*   `/lb [limit]`: View the highest balance leaderboard.
+*   `/shop`: List available ranks for purchase.
+*   `/shop info <rank>`: View detailed rank information and command access.
+*   `/buyrank <rank>`: Purchase a rank and update group assignment.
 
-### Administration
-*   `/eco <give|take|set|reload> <player> <amount>`: Manage server economy.
-*   `/egroup <addcommand|delcommand|listcommand> <group> [cmd]`: Manage group permissions.
-*   `/shop <add|del|setprice|setname|setgroup|list|clear>`: In-game shop editor.
-*   `/scupdate <url|--latest>`: Download and stage an update.
-*   `/sc autoupdate <on|off>`: Toggle background automatic updates.
-*   `/link`: Generate a verification code to link your Discord account.
-*   `/settoken <token>`: Securely store GitHub token.
-*   `/setdiscordtoken <token>`: Securely store Discord bot token.
+### Administration (Permission: `ecoshop.admin.manage`)
+*   `/eco <give|take|set|reload> <player> [amount]`: Manage player balances and reload configuration.
+*   `/shop <add|del|setprice|setname|setgroup|list|clear>`: Full in-game shop configuration editor.
+*   `/egroup <addcommand|delcommand|listcommand> <group> [cmd]`: Simplified group permission management.
+*   `/sc autoupdate <on|off>`: Toggle background update checks.
+*   `/scupdate <url|--latest|-f>`: Manually download and stage an update (use `-f` to force).
+*   `/settoken <token>`: Securely store and encrypt your GitHub PAT.
+*   `/setdiscordtoken <token>`: Securely store and encrypt your Discord Bot token.
 
-## Discord Integration Setup
+### Permissions
+*   `/findperm <command>`: View required permissions for a specific command.
+*   `/findperm permlist`: Generate a comprehensive list of all command-based permissions.
 
-1.  **Bot Setup**: Create a Discord Bot on the [Discord Developer Portal](https://discord.com/developers/applications). Ensure **"Message Content Intent"** is enabled in the Bot settings.
-2.  **Configuration**:
-    *   In-game, run `/setdiscordtoken <your_bot_token>`.
-    *   Find your designated Discord Channel ID and update `DiscordChannelId` in `tshock/ecoshop.json`.
-    *   Restart the server.
-3.  **Linking**:
-    *   In Terraria, run `/link` to get a 6-digit code.
-    *   On Discord, send a Direct Message to the bot: `!link <code>`.
-4.  **Usage**: You can now run TShock commands in the designated Discord channel using your server's prefix (default `/`).
+---
 
-## Update System
+## Setup & Configuration
 
-### Automated Background Updates
-ServerCore can periodically check for new build artifacts on GitHub. If a new version is detected and `autoupdate` is enabled, the plugin will stage the update for the next server restart.
+### Build & Installation
+1.  Ensure the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) is installed on the build machine.
+2.  Navigate to the `ServerCore/` directory and run:
+    ```bash
+    dotnet build -c Release
+    ```
+3.  Deploy the generated `ServerCore.dll` and all `Discord.Net*.dll` dependencies from `bin/Release/net9.0/` to your server's `ServerPlugins/` directory.
+4.  Restart the server to generate default configurations.
 
-1.  **Configure Token**: Run `/settoken <your_github_token>` to allow access to your repository artifacts.
-2.  **Enable Feature**: Run `/sc autoupdate on`.
+### Configuration (`tshock/ecoshop.json`)
+The plugin automatically generates a configuration file. Key fields include:
+*   **CurrencyFormat**: Customize currency display (e.g., `"${0:N0}"` or `"{0:N0} Gold"`).
+*   **DiscordChannelId**: The unique ID of the Discord channel for the remote console.
+*   **AutoUpdate**: Enable or disable periodic background update checks.
+*   **GitHubToken**: Encrypted storage for GitHub API authentication (managed via `/settoken`).
+*   **DiscordToken**: Encrypted storage for Discord Bot authentication (managed via `/setdiscordtoken`).
 
-## Build & Installation
-1.  Ensure [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) is installed.
-2.  Run `dotnet build -c Release` in the `ServerCore` directory.
-3.  Copy `bin/Release/net9.0/ServerCore.dll` to your TShock `ServerPlugins/` folder.
-4.  Restart the server.
+---
 
-### Configuration
-The plugin generates its config at `tshock/ecoshop.json`.
-*   **CurrencyFormat**: Supports custom C# string formatting (e.g., `"${0:N0}"`).
-*   **GitHubToken**: Stores the encrypted GitHub token.
-*   **DiscordToken**: Stores the encrypted Discord Bot token.
-*   **AutoUpdate**: Boolean flag for background update checks.
+## Authors
+*   **Gemini CLI**
+*   **darynx**
