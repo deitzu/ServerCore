@@ -10,6 +10,13 @@ namespace ServerCore.Economy
         public int Price { get; set; } = 0;
     }
 
+    public class ScheduledTask
+    {
+        public string Command { get; set; } = "";
+        public string Interval { get; set; } = "1h";
+        public bool Enabled { get; set; } = true;
+    }
+
     public class EcoConfig
     {
         public string CurrencyName { get; set; } = "Credits";
@@ -23,6 +30,7 @@ namespace ServerCore.Economy
         public bool AutoUpdate { get; set; } = false;
         public int DefaultBalance { get; set; } = 100;
         public List<RankItem> Ranks { get; set; } = new List<RankItem>();
+        public List<ScheduledTask> ScheduledTasks { get; set; } = new List<ScheduledTask>();
 
         public static EcoConfig Read()
         {
@@ -34,6 +42,10 @@ namespace ServerCore.Economy
                 config.Ranks.Add(new RankItem { GroupName = "vip", DisplayName = "VIP", Price = 1000 });
                 config.Ranks.Add(new RankItem { GroupName = "mvp", DisplayName = "MVP+", Price = 5000 });
                 
+                // Add default scheduled tasks
+                config.ScheduledTasks.Add(new ScheduledTask { Command = "save", Interval = "1h", Enabled = true });
+                config.ScheduledTasks.Add(new ScheduledTask { Command = "send 255,255,255 This is a scheduled broadcast.", Interval = "24h", Enabled = false });
+
                 File.WriteAllText(path, JsonConvert.SerializeObject(config, Formatting.Indented));
                 return config;
             }
