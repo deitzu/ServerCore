@@ -64,6 +64,7 @@ namespace ServerCore
             
             args.Player.SendInfoMessage("Operations:");
             args.Player.SendInfoMessage("  /sc run <cmd1; cmd2> - Run multiple commands.");
+            args.Player.SendInfoMessage("  /sc tasks - List scheduled tasks status.");
             args.Player.SendInfoMessage("  /send <r,g,b> <msg> - Raw colored broadcast.");
 
             args.Player.SendInfoMessage("Permissions:");

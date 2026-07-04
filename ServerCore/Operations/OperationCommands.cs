@@ -1,6 +1,7 @@
 using TShockAPI;
 using Terraria;
 using System.Linq;
+using ServerCore.Economy;
 
 namespace ServerCore.Operations
 {
@@ -50,6 +51,26 @@ namespace ServerCore.Operations
 
             string message = string.Join(" ", args.Parameters.Skip(1));
             TShock.Utils.Broadcast(message, r, g, b);
+        }
+
+        public static void ListTasks(CommandArgs args)
+        {
+            args.Player.SendInfoMessage("--- Scheduled Tasks ---");
+            var tasks = EcoShopModule.Config.ScheduledTasks;
+            if (tasks.Count == 0)
+            {
+                args.Player.SendInfoMessage("No scheduled tasks configured.");
+                return;
+            }
+
+            foreach (var task in tasks)
+            {
+                string status = task.Enabled ? "[c/00FF00:Enabled]" : "[c/FF0000:Disabled]";
+                DateTime lastRun = EcoShopModule.DB.GetLastRunTime(task.Name);
+                string lastRunStr = lastRun == DateTime.MinValue ? "Never" : lastRun.ToString("HH:mm:ss");
+                
+                args.Player.SendInfoMessage($"{status} {task.Name}: /{task.Command} (every {task.Interval}) - Last run: {lastRunStr}");
+            }
         }
     }
 }

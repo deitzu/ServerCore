@@ -44,10 +44,10 @@ ServerCore is a comprehensive management plugin for TShock 6 (Terraria 1.4.5.x),
 *   `/eco <give|take|set|reload> <player> [amount]`: Manage player balances and reload configuration.
 *   `/shop <add|del|setprice|setname|setgroup|list|clear>`: Full in-game shop configuration editor.
 *   `/egroup <addcommand|delcommand|listcommand> <group> [cmd]`: Simplified group permission management.
+*   `/sc run <cmd1; cmd2>`: Run multiple commands sequentially.
+*   `/sc tasks`: View status and last run time of scheduled tasks.
+*   `/send <r,g,b> <msg>`: Raw colored broadcast without prefixes.
 *   `/sc autoupdate <on|off>`: Toggle background update checks.
-*   `/scupdate <url|--latest|-f>`: Manually download and stage an update (use `-f` to force).
-*   `/settoken <token>`: Securely store and encrypt your GitHub PAT.
-*   `/setdiscordtoken <token>`: Securely store and encrypt your Discord Bot token.
 
 ### Permissions
 *   `/findperm <command>`: View required permissions for a specific command.
