@@ -62,6 +62,10 @@ namespace ServerCore
             args.Player.SendInfoMessage("  /setdiscordtoken <token> - Encrypt Discord token.");
             args.Player.SendInfoMessage("  /link - Start Discord account linking.");
             
+            args.Player.SendInfoMessage("Operations:");
+            args.Player.SendInfoMessage("  /sc run <cmd1; cmd2> - Run multiple commands.");
+            args.Player.SendInfoMessage("  /send <r,g,b> <msg> - Raw colored broadcast.");
+
             args.Player.SendInfoMessage("Permissions:");
             args.Player.SendInfoMessage("  /findperm <command> - Lookup permissions.");
             args.Player.SendInfoMessage("  /findperm permlist - List all server permissions.");

@@ -7,6 +7,7 @@ using ServerCore.Permissions;
 using ServerCore.Groups;
 using ServerCore.Updater;
 using ServerCore.Discord;
+using ServerCore.Operations;
 
 namespace ServerCore
 {
@@ -53,6 +54,13 @@ namespace ServerCore
                 
                 TShock.Log.ConsoleInfo("ServerCore: Starting DiscordModule...");
                 DiscordModule.Initialize();
+
+                TShock.Log.ConsoleInfo("ServerCore: Initializing TaskRunner...");
+                TaskRunner.Initialize();
+
+                // Register Operations Commands
+                TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.MultiRun, "run") { DoLog = false });
+                TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.Send, "send"));
             }
             catch (Exception ex)
             {
