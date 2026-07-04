@@ -77,7 +77,9 @@ namespace ServerCore
 
         private void OnGameUpdate(EventArgs args)
         {
-            while (_nextTickQueue.TryDequeue(out Action? action))
+            // Process up to 5 commands per tick to avoid lag spikes
+            int processed = 0;
+            while (processed < 5 && _nextTickQueue.TryDequeue(out Action? action))
             {
                 try
                 {
@@ -87,6 +89,7 @@ namespace ServerCore
                 {
                     TShock.Log.Error($"ServerCore: Error in NextTick action: {ex}");
                 }
+                processed++;
             }
         }
 

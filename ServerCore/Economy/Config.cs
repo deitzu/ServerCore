@@ -12,6 +12,7 @@ namespace ServerCore.Economy
 
     public class ScheduledTask
     {
+        public string Name { get; set; } = "";
         public string Command { get; set; } = "";
         public string Interval { get; set; } = "1h";
         public bool Enabled { get; set; } = true;
@@ -43,8 +44,8 @@ namespace ServerCore.Economy
                 config.Ranks.Add(new RankItem { GroupName = "mvp", DisplayName = "MVP+", Price = 5000 });
                 
                 // Add default scheduled tasks
-                config.ScheduledTasks.Add(new ScheduledTask { Command = "save", Interval = "1h", Enabled = true });
-                config.ScheduledTasks.Add(new ScheduledTask { Command = "send 255,255,255 This is a scheduled broadcast.", Interval = "24h", Enabled = false });
+                config.ScheduledTasks.Add(new ScheduledTask { Name = "AutoSave", Command = "save", Interval = "1h", Enabled = true });
+                config.ScheduledTasks.Add(new ScheduledTask { Name = "Broadcast", Command = "send 255,255,255 This is a scheduled broadcast.", Interval = "24h", Enabled = false });
 
                 File.WriteAllText(path, JsonConvert.SerializeObject(config, Formatting.Indented));
                 return config;

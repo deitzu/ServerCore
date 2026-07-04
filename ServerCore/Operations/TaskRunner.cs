@@ -11,7 +11,7 @@ namespace ServerCore.Operations
 
         public static void Initialize()
         {
-            _timer = new System.Timers.Timer(60000); // Check every minute
+            _timer = new System.Timers.Timer(1000); // Check every second for better precision
             _timer.Elapsed += OnTimerElapsed;
             _timer.AutoReset = true;
             _timer.Enabled = true;
@@ -22,9 +22,9 @@ namespace ServerCore.Operations
             var now = DateTime.UtcNow;
             foreach (var task in EcoShopModule.Config.ScheduledTasks)
             {
-                if (!task.Enabled) continue;
+                if (!task.Enabled || string.IsNullOrEmpty(task.Name)) continue;
 
-                string taskId = task.Command + task.Interval;
+                string taskId = task.Name;
                 DateTime lastRun = EcoShopModule.DB.GetLastRunTime(taskId);
                 TimeSpan interval = TimeUtils.ParseInterval(task.Interval);
 
