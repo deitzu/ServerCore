@@ -27,6 +27,10 @@ namespace ServerCore.Economy
                 new SqlColumn("AccountID", MySqlDbType.Int32) { Primary = true },
                 new SqlColumn("Code", MySqlDbType.Text),
                 new SqlColumn("Expiry", MySqlDbType.Text)));
+
+            sqlCreator.EnsureTableStructure(new SqlTable("Scheduled_Tasks",
+                new SqlColumn("TaskID", MySqlDbType.Text) { Primary = true },
+                new SqlColumn("LastRunTime", MySqlDbType.Text)));
         }
 
         public void LinkAccount(ulong discordId, int accountId)
@@ -71,6 +75,23 @@ namespace ServerCore.Economy
         public void RemoveVerificationCode(int accountId)
         {
             _db.Query("DELETE FROM Discord_Verify WHERE AccountID = @0", accountId);
+        }
+
+        public DateTime GetLastRunTime(string taskId)
+        {
+            using (var reader = _db.QueryReader("SELECT LastRunTime FROM Scheduled_Tasks WHERE TaskID = @0", taskId))
+            {
+                if (reader.Read())
+                {
+                    return DateTime.Parse(reader.Get<string>("LastRunTime"));
+                }
+            }
+            return DateTime.MinValue;
+        }
+
+        public void UpdateLastRunTime(string taskId, DateTime time)
+        {
+            _db.Query("INSERT OR REPLACE INTO Scheduled_Tasks (TaskID, LastRunTime) VALUES (@0, @1)", taskId, time.ToString("o"));
         }
 
         public int GetBalance(int accountId, int defaultBalance)

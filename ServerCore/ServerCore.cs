@@ -7,6 +7,7 @@ using ServerCore.Permissions;
 using ServerCore.Groups;
 using ServerCore.Updater;
 using ServerCore.Discord;
+using ServerCore.Operations;
 
 namespace ServerCore
 {
@@ -53,6 +54,14 @@ namespace ServerCore
                 
                 TShock.Log.ConsoleInfo("ServerCore: Starting DiscordModule...");
                 DiscordModule.Initialize();
+
+                TShock.Log.ConsoleInfo("ServerCore: Initializing TaskRunner...");
+                TaskRunner.Initialize();
+
+                // Register Operations Commands
+                TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.MultiRun, "run") { DoLog = false });
+                TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.Send, "send"));
+                TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.ListTasks, "tasks"));
             }
             catch (Exception ex)
             {
@@ -69,7 +78,9 @@ namespace ServerCore
 
         private void OnGameUpdate(EventArgs args)
         {
-            while (_nextTickQueue.TryDequeue(out Action? action))
+            // Process up to 5 commands per tick to avoid lag spikes
+            int processed = 0;
+            while (processed < 5 && _nextTickQueue.TryDequeue(out Action? action))
             {
                 try
                 {
@@ -79,6 +90,7 @@ namespace ServerCore
                 {
                     TShock.Log.Error($"ServerCore: Error in NextTick action: {ex}");
                 }
+                processed++;
             }
         }
 

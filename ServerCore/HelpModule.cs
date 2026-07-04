@@ -44,27 +44,31 @@ namespace ServerCore
 
             args.Player.SendInfoMessage("--- ServerCore Management Utilities ---");
             
-            args.Player.SendInfoMessage("Economy:");
-            args.Player.SendInfoMessage("  /bal [player] - View balance.");
+            args.Player.SendInfoMessage("Economy & Shop:");
+            args.Player.SendInfoMessage("  /bal [player] - View currency balance.");
             args.Player.SendInfoMessage("  /pay <player> <amount> - Transfer funds.");
-            args.Player.SendInfoMessage("  /lb [limit] - View top balances.");
+            args.Player.SendInfoMessage("  /lb [limit] - View wealth leaderboard.");
             args.Player.SendInfoMessage("  /shop - List available ranks.");
             args.Player.SendInfoMessage("  /shop info <rank> - View rank details.");
-            args.Player.SendInfoMessage("  /buyrank <rank> - Purchase rank.");
+            args.Player.SendInfoMessage("  /buyrank <rank> - Purchase a rank.");
 
             args.Player.SendInfoMessage("Administration:");
-            args.Player.SendInfoMessage("  /eco <give|take|set|reload> <player> <amount> - Manage economy.");
-            args.Player.SendInfoMessage("  /egroup <addcommand|delcommand|listcommand> <group> [cmd] - Manage group permissions.");
-            args.Player.SendInfoMessage("  /shop <add|del|setprice|setname|setgroup|list|clear> - In-game shop editor.");
-            args.Player.SendInfoMessage("  /scupdate <url|--latest> - Download/Update ServerCore.");
-            args.Player.SendInfoMessage("  /sc autoupdate <on|off> - Toggle background automatic updates.");
-            args.Player.SendInfoMessage("  /link - Start Discord account linking process.");
-            args.Player.SendInfoMessage("  /settoken <token> - Securely store GitHub token.");
-            args.Player.SendInfoMessage("  /setdiscordtoken <token> - Securely store Discord bot token.");
-
+            args.Player.SendInfoMessage("  /eco <give|take|set|reload> <player> [amount] - Manage economy.");
+            args.Player.SendInfoMessage("  /egroup <addcommand|delcommand|listcommand> <group> [cmd] - Manage groups.");
+            args.Player.SendInfoMessage("  /shop <add|del|setprice|setname|setgroup|list|clear> - Shop editor.");
+            args.Player.SendInfoMessage("  /sc autoupdate <on|off> - Toggle background updates.");
+            args.Player.SendInfoMessage("  /scupdate <url|--latest|-f> - Update plugin.");
+            args.Player.SendInfoMessage("  /settoken <token> - Encrypt GitHub PAT.");
+            args.Player.SendInfoMessage("  /setdiscordtoken <token> - Encrypt Discord token.");
+            args.Player.SendInfoMessage("  /link - Start Discord account linking.");
             
+            args.Player.SendInfoMessage("Operations:");
+            args.Player.SendInfoMessage("  /sc run <cmd1; cmd2> - Run multiple commands.");
+            args.Player.SendInfoMessage("  /sc tasks - List scheduled tasks status.");
+            args.Player.SendInfoMessage("  /send <r,g,b> <msg> - Raw colored broadcast.");
+
             args.Player.SendInfoMessage("Permissions:");
-            args.Player.SendInfoMessage("  /findperm <command> - Lookup command permissions.");
+            args.Player.SendInfoMessage("  /findperm <command> - Lookup permissions.");
             args.Player.SendInfoMessage("  /findperm permlist - List all server permissions.");
         }
     }
