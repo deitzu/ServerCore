@@ -18,6 +18,15 @@ namespace ServerCore.Economy
         public bool Enabled { get; set; } = true;
     }
 
+    public class LoggingConfig
+    {
+        public bool Enabled { get; set; } = false;
+        public ulong ModerationChannelId { get; set; } = 0;
+        public ulong SecurityChannelId { get; set; } = 0;
+        public ulong EconomyChannelId { get; set; } = 0;
+        public ulong SystemChannelId { get; set; } = 0;
+    }
+
     public class EcoConfig
     {
         public string CurrencyName { get; set; } = "Credits";
@@ -32,6 +41,7 @@ namespace ServerCore.Economy
         public int DefaultBalance { get; set; } = 100;
         public List<RankItem> Ranks { get; set; } = new List<RankItem>();
         public List<ScheduledTask> ScheduledTasks { get; set; } = new List<ScheduledTask>();
+        public LoggingConfig Logging { get; set; } = new LoggingConfig();
 
         public static EcoConfig Read()
         {
