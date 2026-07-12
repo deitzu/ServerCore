@@ -8,6 +8,7 @@ using ServerCore.Groups;
 using ServerCore.Updater;
 using ServerCore.Discord;
 using ServerCore.Operations;
+using ServerCore.Moderation;
 
 namespace ServerCore
 {
@@ -62,6 +63,8 @@ namespace ServerCore
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.MultiRun, "run") { DoLog = false });
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.Send, "send"));
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.ListTasks, "tasks"));
+
+                ServerApi.Hooks.NetGreetPlayer.Register(this, (args) => AltDetection.OnJoin(TShock.Players[args.Who]));
             }
             catch (Exception ex)
             {
@@ -98,6 +101,7 @@ namespace ServerCore
         {
             if (disposing)
             {
+                ServerApi.Hooks.NetGreetPlayer.Deregister(this, (args) => AltDetection.OnJoin(TShock.Players[args.Who]));
                 ServerApi.Hooks.GameUpdate.Deregister(this, OnGameUpdate);
                 DiscordModule.Shutdown().Wait();
             }
