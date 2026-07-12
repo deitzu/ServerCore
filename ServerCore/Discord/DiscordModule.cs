@@ -11,6 +11,8 @@ namespace ServerCore.Discord
         private static DiscordSocketClient? _client;
         private static string _decryptedToken = "";
 
+        public static DiscordSocketClient? GetClient() => _client;
+
         public static void Initialize()
         {
             TShock.Log.ConsoleInfo("ServerCore (Discord): Initializing module...");
