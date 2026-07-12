@@ -1,8 +1,6 @@
-warning: this is ai slop
-
 # ServerCore
 
-ServerCore is a comprehensive management plugin for TShock 6 (Terraria 1.4.5.x), targeting .NET 9. It provides a modular suite of administrative utilities, including an integrated economy system, rank shop, simplified group management, and a Discord bridge.
+ServerCore is a comprehensive management plugin for TShock 6 (Terraria 1.4.5.x), targeting .NET 9. It provides a modular suite of administrative utilities, including an integrated economy system, rank shop, simplified group management, advanced moderation tools, and a Discord bridge.
 
 ## Core Modules
 
@@ -17,15 +15,19 @@ ServerCore is a comprehensive management plugin for TShock 6 (Terraria 1.4.5.x),
 *   **Compact Permission Display**: Clean, grouped output of permissions and accessible commands in rank info views.
 *   **Advanced Lookup**: Comprehensive tools to find required permissions for any registered server command.
 
-### 🤖 Discord Bridge
+### 🛡️ Security & Moderation
+*   **Alt-Detection**: Automatic real-time alerts and staff notifications when players join with matching UUIDs or IPs.
+*   **Ban Management**: Advanced searching of TShock's ban database by name, IP, or UUID.
+*   **Manual Matching**: Admin commands to manually scan for alt-accounts (`/uuidmatch`, `/ipmatch`).
+
+### 🤖 Discord Bridge & Logging
 *   **Account Linking**: Securely link Discord User IDs to TShock Account IDs via verification codes.
 *   **Remote Console**: Execute in-game commands from a designated Discord channel with full permission parity.
-*   **Secure Authentication**: Industry-standard AES-256 encryption for bot tokens.
+*   **Unified Auditing**: Category-based Discord logging system for Moderation, Security, Economy, and System events.
 
 ### 🔄 Auto-Update System
 *   **GitHub Integration**: Automated detection of new build artifacts from GitHub Actions.
 *   **Background Updates**: Optional periodic checks (every 30 minutes) to keep the plugin updated automatically.
-*   **Safe Swapping**: Atomic file replacement during the server boot sequence to prevent memory corruption.
 
 ---
 
@@ -46,35 +48,38 @@ ServerCore is a comprehensive management plugin for TShock 6 (Terraria 1.4.5.x),
 *   `/eco <give|take|set|reload> <player> [amount]`: Manage player balances and reload configuration.
 *   `/shop <add|del|setprice|setname|setgroup|list|clear>`: Full in-game shop configuration editor.
 *   `/egroup <addcommand|delcommand|listcommand> <group> [cmd]`: Simplified group permission management.
+*   `/bansearch <query>`: Search TShock ban database by Name, IP, or UUID.
+*   `/uuidmatch <player>`: Manual check for accounts sharing a UUID.
+*   `/ipmatch <player>`: Manual check for accounts sharing an IP.
 *   `/sc run <cmd1; cmd2>`: Run multiple commands sequentially.
 *   `/sc tasks`: View status and last run time of scheduled tasks.
 *   `/send <r,g,b> <msg>`: Raw colored broadcast without prefixes.
 *   `/sc autoupdate <on|off>`: Toggle background update checks.
-
-### Permissions
-*   `/findperm <command>`: View required permissions for a specific command.
-*   `/findperm permlist`: Generate a comprehensive list of all command-based permissions.
+*   `/scupdate <url|--latest|-f>`: Manually download and stage an update.
+*   `/settoken <token>`: Securely store and encrypt your GitHub PAT.
+*   `/setdiscordtoken <token>`: Securely store and encrypt your Discord Bot token.
+*   `/link`: Generate a verification code to link your Discord account.
 
 ---
 
 ## Setup & Configuration
 
 ### Build & Installation
-1.  Ensure the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) is installed on the build machine.
+1.  Ensure the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) is installed.
 2.  Navigate to the `ServerCore/` directory and run:
     ```bash
     dotnet build -c Release
     ```
-3.  Deploy the generated `ServerCore.dll` and all `Discord.Net*.dll` dependencies from `bin/Release/net9.0/` to your server's `ServerPlugins/` directory.
-4.  Restart the server to generate default configurations.
+3.  Deploy the generated `ServerCore.dll` and all dependencies to your server's `ServerPlugins/` directory.
 
 ### Configuration (`tshock/ecoshop.json`)
-The plugin automatically generates a configuration file. Key fields include:
-*   **CurrencyFormat**: Customize currency display (e.g., `"${0:N0}"` or `"{0:N0} Gold"`).
 *   **DiscordChannelId**: The unique ID of the Discord channel for the remote console.
-*   **AutoUpdate**: Enable or disable periodic background update checks.
-*   **GitHubToken**: Encrypted storage for GitHub API authentication (managed via `/settoken`).
-*   **DiscordToken**: Encrypted storage for Discord Bot authentication (managed via `/setdiscordtoken`).
+*   **Logging**:
+    *   **Enabled**: Toggle multi-channel Discord logging.
+    *   **ModerationChannelId**: Channel for ban/kick/mute logs.
+    *   **SecurityChannelId**: Channel for alt-detection alerts.
+    *   **EconomyChannelId**: Channel for shop and payment logs.
+    *   **SystemChannelId**: Channel for config and system alerts.
 
 ---
 

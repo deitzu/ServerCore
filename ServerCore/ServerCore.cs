@@ -64,6 +64,11 @@ namespace ServerCore
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.Send, "send"));
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.ListTasks, "tasks"));
 
+                // Register Moderation Commands
+                TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.BanSearch, "bansearch"));
+                TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.UuidMatch, "uuidmatch"));
+                TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.IpMatch, "ipmatch"));
+
                 ServerApi.Hooks.NetGreetPlayer.Register(this, (args) => AltDetection.OnJoin(TShock.Players[args.Who]));
             }
             catch (Exception ex)

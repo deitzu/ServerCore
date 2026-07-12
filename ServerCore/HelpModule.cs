@@ -70,6 +70,14 @@ namespace ServerCore
             args.Player.SendInfoMessage("Permissions:");
             args.Player.SendInfoMessage("  /findperm <command> - Lookup permissions.");
             args.Player.SendInfoMessage("  /findperm permlist - List all server permissions.");
+
+            if (args.Player.HasPermission("ecoshop.admin.manage"))
+            {
+                args.Player.SendInfoMessage("Moderation (Admin):");
+                args.Player.SendInfoMessage("  /bansearch <query> - Search detailed ban info.");
+                args.Player.SendInfoMessage("  /uuidmatch <player> - Find accounts with same UUID.");
+                args.Player.SendInfoMessage("  /ipmatch <player> - Find accounts with same IP.");
+            }
         }
     }
 }
