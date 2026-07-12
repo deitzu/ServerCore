@@ -181,9 +181,12 @@ namespace ServerCore.Discord
             string code = new Random().Next(100000, 999999).ToString();
             EcoShopModule.DB.SetVerificationCode(args.Player.Account.ID, code, DateTime.UtcNow.AddMinutes(10));
 
-            args.Player.SendSuccessMessage($"Your link code is: [c/FFFF00:{code}]");
-            args.Player.SendInfoMessage("Send this code to the Discord bot using: `!link <code>` in DMs.");
-            args.Player.SendInfoMessage("This code will expire in 10 minutes.");
+            args.Player.SendInfoMessage("--- Discord Account Linking ---");
+            args.Player.SendSuccessMessage($"Your unique verification code: [c/FFFF00:{code}]");
+            args.Player.SendInfoMessage("Step 1: Join our Discord server.");
+            args.Player.SendInfoMessage("Step 2: Find our Server Bot in the member list.");
+            args.Player.SendInfoMessage($"Step 3: Send a Direct Message to the bot: [c/00FF00:!link {code}]");
+            args.Player.SendInfoMessage("Note: This code is private and will expire in 10 minutes.");
         }
 
         private static void SetDiscordTokenCommand(CommandArgs args)
