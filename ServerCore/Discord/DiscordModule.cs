@@ -91,9 +91,6 @@ namespace ServerCore.Discord
         {
             if (message.Author.IsBot) return;
 
-            string timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
-            TShock.Log.Info($"[DISCORD DEBUG {timestamp}] Bot received message from {message.Author.Username}: {message.Content}");
-
             // Handle Direct Messages for Linking
             if (message.Channel is IDMChannel)
             {
@@ -109,7 +106,6 @@ namespace ServerCore.Discord
             {
                 if (message.Content.StartsWith(EcoShopModule.Config.DiscordCommandPrefix))
                 {
-                    TShock.Log.Info($"[DISCORD DEBUG {timestamp}] Routing to command handler.");
                     await HandleDiscordCommand(message);
                 }
             }
@@ -133,7 +129,6 @@ namespace ServerCore.Discord
 
         private static async Task HandleDiscordCommand(SocketMessage message)
         {
-            string timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
             int accountId = EcoShopModule.DB.GetLinkedAccount(message.Author.Id);
             if (accountId == -1)
             {
@@ -149,21 +144,19 @@ namespace ServerCore.Discord
             }
 
             string commandText = message.Content.Substring(EcoShopModule.Config.DiscordCommandPrefix.Length);
+            
+            // Execute command using virtual player
             var discordPlayer = new DiscordPlayer(user.Name, user, message.Channel);
             
-            TShock.Log.Info($"[DISCORD DEBUG {timestamp}] Adding command '/{commandText}' to NextTick queue.");
-            
+            // Execute on main thread to be safe with TShock/Terraria
             ServerCore.NextTick(() =>
             {
-                string runTimestamp = DateTime.Now.ToString("HH:mm:ss.fff");
                 try
                 {
-                    TShock.Log.Info($"[DISCORD DEBUG {runTimestamp}] Executing queued command: /{commandText}");
                     if (!TShockAPI.Commands.HandleCommand(discordPlayer, "/" + commandText))
                     {
                         message.Channel.SendMessageAsync(":question: Command not found or execution failed.");
                     }
-                    TShock.Log.Info($"[DISCORD DEBUG {DateTime.Now.ToString("HH:mm:ss.fff")}] Command execution finished.");
                 }
                 catch (Exception ex)
                 {

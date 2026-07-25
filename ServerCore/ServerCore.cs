@@ -28,9 +28,6 @@ namespace ServerCore
 
         public override void Initialize()
         {
-            Console.WriteLine("======================================");
-            Console.WriteLine("SERVERCORE IS LOADING NOW");
-            Console.WriteLine("======================================");
             TShock.Log.ConsoleInfo("ServerCore: Starting module initialization...");
             try
             {
@@ -53,8 +50,8 @@ namespace ServerCore
                 HelpModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: HelpModule initialized.");
                 
-                // TShock.Log.ConsoleInfo("ServerCore: Starting DiscordModule...");
-                // DiscordModule.Initialize();
+                TShock.Log.ConsoleInfo("ServerCore: Starting DiscordModule...");
+                DiscordModule.Initialize();
 
                 TShock.Log.ConsoleInfo("ServerCore: Initializing TaskRunner...");
                 TaskRunner.Initialize();
@@ -69,7 +66,7 @@ namespace ServerCore
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.UuidMatch, "uuidmatch"));
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.IpMatch, "ipmatch"));
 
-                // ServerApi.Hooks.NetGreetPlayer.Register(this, (args) => AltDetection.OnJoin(TShock.Players[args.Who]));
+                ServerApi.Hooks.NetGreetPlayer.Register(this, (args) => AltDetection.OnJoin(TShock.Players[args.Who]));
             }
             catch (Exception ex)
             {
