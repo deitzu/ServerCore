@@ -191,13 +191,19 @@ namespace ServerCore.Updater
             else
             {
                 // Manual URL logic
-                string url = input;
+                string url = input.Trim();
+                if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                {
+                    url = "https://" + url;
+                }
+
                 if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uriResult) || (uriResult.Scheme != Uri.UriSchemeHttp && uriResult.Scheme != Uri.UriSchemeHttps))
                 {
-                    args.Player.SendErrorMessage("Invalid URL provided.");
+                    args.Player.SendErrorMessage($"Invalid URL provided: {url}");
                     return;
                 }
                 string fileName = Path.GetFileName(uriResult.AbsolutePath);
+                if (string.IsNullOrEmpty(fileName)) fileName = "update.dll";
                 string tempFilePath = Path.Combine(stagingDir, fileName);
 
                 args.Player.SendInfoMessage("Downloading update...");
