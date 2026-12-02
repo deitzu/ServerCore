@@ -80,9 +80,3 @@ ServerCore is a comprehensive management plugin for TShock 6 (Terraria 1.4.5.x),
     *   **SecurityChannelId**: Channel for alt-detection alerts.
     *   **EconomyChannelId**: Channel for shop and payment logs.
     *   **SystemChannelId**: Channel for config and system alerts.
-
----
-
-## Authors
-*   **Gemini CLI**
-*   **darynx**
