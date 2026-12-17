@@ -1,6 +1,6 @@
 # ServerCore
 
-a TShock plugin for Terraria 1.4.5.x. it targets .NET 9 and groups a few server-side tools in one place: economy, rank shop, group permissions, moderation, scheduled commands, and discord integration.
+a TShock plugin for Terraria 1.4.5.x. it targets .NET 9 and groups a few server-side tools in one place: economy, rank shop, group permissions, moderation, scheduled commands, and Discord integration.
 
 ## features
 
@@ -26,7 +26,7 @@ a TShock plugin for Terraria 1.4.5.x. it targets .NET 9 and groups a few server-
 
 a match is only an indicator that accounts share an identifier. it does not prove that the accounts belong to the same person.
 
-### discord
+### Discord
 
 - links a TShock account to a Discord user with a temporary verification code.
 - accepts TShock commands from a configured Discord channel.
@@ -44,8 +44,6 @@ a match is only an indicator that accounts share an identifier. it does not prov
 - downloads a DLL or ZIP into a staging directory.
 - applies staged files when the server starts.
 - can check GitHub Actions artifacts and periodically check for updates.
-
-the GitHub artifact URL is currently hard-coded to `darynx/ServerCore` in `UpdateModule.cs`. this repository is now under `deitzu/ServerCore`, so the artifact check needs that URL updated before `--latest` or automatic checks can be used with this repository. manual URL updates are separate.
 
 ## commands
 
@@ -109,7 +107,7 @@ these commands require `ecoshop.admin.manage`.
 | `/sc autoupdate <on|off>` | `servercore.help` and `servercore.admin` | enables or disables periodic update checks. |
 | `/scupdate <url|--latest|-f>` | `servercore.admin` | downloads an update to the staging directory. alias: `/supdate`. |
 | `/settoken <token>` | `servercore.admin` | saves the GitHub token in encrypted form. |
-| `/setdiscordtoken <token>` | `servercore.admin` | saves the Discord bot token and enables the Discord module. |
+| `/setDiscordtoken <token>` | `servercore.admin` | saves the Discord bot token and enables the Discord module. |
 | `/link` | `servercore.user` | generates a code to link your TShock account to Discord. |
 
 ## installation
@@ -174,7 +172,7 @@ the sample ranks and tasks are only added when the config file is first created.
 
 ### token storage
 
-`/settoken` and `/setdiscordtoken` encrypt the supplied token before saving it to `ecoshop.json`. the encryption key is stored separately in:
+`/settoken` and `/setDiscordtoken` encrypt the supplied token before saving it to `ecoshop.json`. the encryption key is stored separately in:
 
 ~~~text
 tshock/servercore.key
@@ -182,11 +180,11 @@ tshock/servercore.key
 
 keep the key file with the server data and do not publish it. without that key, saved tokens cannot be decrypted.
 
-## discord setup
+## Discord setup
 
 1. create a Discord bot and enable the Message Content intent in the Discord Developer Portal.
 2. invite the bot to your server with permission to read and send messages in the relevant channels.
-3. in-game, run `/setdiscordtoken <bot-token>`. this saves the token, enables the module, and requires a server restart.
+3. in-game, run `/setDiscordtoken <bot-token>`. this saves the token, enables the module, and requires a server restart.
 4. set `DiscordChannelId` in `ecoshop.json` to the channel used for remote commands.
 5. restart the server.
 6. log in to a TShock account and run `/link`.
