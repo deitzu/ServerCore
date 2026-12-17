@@ -1,82 +1,236 @@
 # ServerCore
 
-ServerCore is a comprehensive management plugin for TShock 6 (Terraria 1.4.5.x), targeting .NET 9. It provides a modular suite of administrative utilities, including an integrated economy system, rank shop, simplified group management, advanced moderation tools, and a Discord bridge.
+a TShock plugin for Terraria 1.4.5.x. it targets .NET 9 and groups a few server-side tools in one place: economy, rank shop, group permissions, moderation, scheduled commands, and discord integration.
 
-## Core Modules
+## features
 
-### 💰 Economy & Shop
-*   **Persistent Balances**: Robust SQLite-based currency tracking for all accounts.
-*   **In-Game Shop Editor**: Complete administrative control over the rank shop directly from the server console or in-game chat.
-*   **Rank Management**: Seamlessly buy TShock groups/ranks with live detection of prefixes and suffixes.
-*   **Leaderboards**: Global wealth tracking via the `/lb` command.
+### economy and rank shop
 
-### 🛡️ EasyGroup & Permissions
-*   **Command-Based Permissions**: Grant or revoke group access using actual command names instead of manually looking up permission nodes.
-*   **Compact Permission Display**: Clean, grouped output of permissions and accessible commands in rank info views.
-*   **Advanced Lookup**: Comprehensive tools to find required permissions for any registered server command.
+- player balances are stored in TShock's database.
+- players can check balances, send credits to online players, and view the leaderboard.
+- admins can edit the rank shop in-game.
+- players can buy configured TShock groups through the shop.
+- `/shop info` shows a rank's price, prefix, suffix, and the commands its permissions allow.
 
-### 🛡️ Security & Moderation
-*   **Alt-Detection**: Automatic real-time alerts and staff notifications when players join with matching UUIDs or IPs.
-*   **Ban Management**: Advanced searching of TShock's ban database by name, IP, or UUID.
-*   **Manual Matching**: Admin commands to manually scan for alt-accounts (`/uuidmatch`, `/ipmatch`).
+### groups and permissions
 
-### 🤖 Discord Bridge & Logging
-*   **Account Linking**: Securely link Discord User IDs to TShock Account IDs via verification codes.
-*   **Remote Console**: Execute in-game commands from a designated Discord channel with full permission parity.
-*   **Unified Auditing**: Category-based Discord logging system for Moderation, Security, Economy, and System events.
+- `/egroup` adds or removes the permissions required by a registered command from a TShock group.
+- `/findperm` shows the permissions required by a command.
+- `/findperm permlist` groups registered commands by their permission requirements.
 
-### 🔄 Auto-Update System
-*   **GitHub Integration**: Automated detection of new build artifacts from GitHub Actions.
-*   **Background Updates**: Optional periodic checks (every 30 minutes) to keep the plugin updated automatically.
+### moderation
 
----
+- checks logged-in accounts for UUID and IP matches when a player joins.
+- alerts online staff who have the moderation permission.
+- includes manual UUID/IP matching and a search for TShock ban entries.
 
-## Command Reference
+a match is only an indicator that accounts share an identifier. it does not prove that the accounts belong to the same person.
 
-### General
-*   `/servercore` (or `/sc`): Display the main management interface and command list.
+### discord
 
-### Economy & Shop
-*   `/balance [player]`: Check current currency balance.
-*   `/pay <player> <amount>`: Transfer currency to another user.
-*   `/lb [limit]`: View the highest balance leaderboard.
-*   `/shop`: List available ranks for purchase.
-*   `/shop info <rank>`: View detailed rank information and command access.
-*   `/buyrank <rank>`: Purchase a rank and update group assignment.
+- links a TShock account to a Discord user with a temporary verification code.
+- accepts TShock commands from a configured Discord channel.
+- runs those commands as the linked TShock account, using that account's group.
+- can send emitted moderation, security, economy, and system logs to separate channels.
 
-### Administration (Permission: `ecoshop.admin.manage`)
-*   `/eco <give|take|set|reload> <player> [amount]`: Manage player balances and reload configuration.
-*   `/shop <add|del|setprice|setname|setgroup|list|clear>`: Full in-game shop configuration editor.
-*   `/egroup <addcommand|delcommand|listcommand> <group> [cmd]`: Simplified group permission management.
-*   `/bansearch <query>`: Search TShock ban database by Name, IP, or UUID.
-*   `/uuidmatch <player>`: Manual check for accounts sharing a UUID.
-*   `/ipmatch <player>`: Manual check for accounts sharing an IP.
-*   `/sc run <cmd1; cmd2>`: Run multiple commands sequentially.
-*   `/sc tasks`: View status and last run time of scheduled tasks.
-*   `/send <r,g,b> <msg>`: Raw colored broadcast without prefixes.
-*   `/sc autoupdate <on|off>`: Toggle background update checks.
-*   `/scupdate <url|--latest|-f>`: Manually download and stage an update.
-*   `/settoken <token>`: Securely store and encrypt your GitHub PAT.
-*   `/setdiscordtoken <token>`: Securely store and encrypt your Discord Bot token.
-*   `/link`: Generate a verification code to link your Discord account.
+### server operations
 
----
+- runs multiple TShock commands from one command, separated by semicolons.
+- runs scheduled commands from the plugin configuration.
+- sends colored server broadcasts.
 
-## Setup & Configuration
+### updater
 
-### Build & Installation
-1.  Ensure the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) is installed.
-2.  Navigate to the `ServerCore/` directory and run:
-    ```bash
-    dotnet build -c Release
-    ```
-3.  Deploy the generated `ServerCore.dll` and all dependencies to your server's `ServerPlugins/` directory.
+- downloads a DLL or ZIP into a staging directory.
+- applies staged files when the server starts.
+- can check GitHub Actions artifacts and periodically check for updates.
 
-### Configuration (`tshock/ecoshop.json`)
-*   **DiscordChannelId**: The unique ID of the Discord channel for the remote console.
-*   **Logging**:
-    *   **Enabled**: Toggle multi-channel Discord logging.
-    *   **ModerationChannelId**: Channel for ban/kick/mute logs.
-    *   **SecurityChannelId**: Channel for alt-detection alerts.
-    *   **EconomyChannelId**: Channel for shop and payment logs.
-    *   **SystemChannelId**: Channel for config and system alerts.
+the GitHub artifact URL is currently hard-coded to `darynx/ServerCore` in `UpdateModule.cs`. this repository is now under `deitzu/ServerCore`, so the artifact check needs that URL updated before `--latest` or automatic checks can be used with this repository. manual URL updates are separate.
+
+## commands
+
+### player commands
+
+| command | permission | description |
+|---|---|---|
+| `/balance [player]` | `ecoshop.user.balance` | checks your balance or another account's balance. aliases: `/bal`, `/money`. |
+| `/pay <player> <amount>` | `ecoshop.user.pay` | sends credits to an online player. the target must be logged in. |
+| `/lb [limit]` | `ecoshop.user.balance` | shows the balance leaderboard. defaults to 5 entries and accepts up to 20. alias: `/leaderboard`. |
+| `/shop` | `ecoshop.user.shop` | lists ranks available for purchase. alias: `/ranks`. |
+| `/shop info <rank>` | `ecoshop.user.shop` | shows rank details and its accessible commands. |
+| `/buyrank <rank>` | `ecoshop.user.buy` | purchases a rank from the shop. |
+
+### economy and shop administration
+
+these commands require `ecoshop.admin.manage`.
+
+| command | description |
+|---|---|
+| `/eco give <player> <amount>` | adds credits to an account. |
+| `/eco take <player> <amount>` | removes credits from an account. |
+| `/eco set <player> <amount>` | sets an account's balance. |
+| `/eco reload` | reloads `ecoshop.json`. |
+| `/shop add <group> <name> <price>` | adds a rank to the shop. |
+| `/shop del <group>` | removes a rank. |
+| `/shop setprice <group> <price>` | changes a rank's price. |
+| `/shop setname <group> <name>` | changes its display name. |
+| `/shop setgroup <old> <new>` | changes the TShock group assigned to the rank. |
+| `/shop list` | lists the configured ranks with their group names and prices. |
+| `/shop clear` | removes every rank from the shop. |
+
+### groups and permissions
+
+| command | permission | description |
+|---|---|---|
+| `/egroup addcommand <group> <command>` | `easygroup.admin` | adds the command's required permissions to a group. |
+| `/egroup delcommand <group> <command>` | `easygroup.admin` | removes the command's required permissions from a group. |
+| `/egroup listcommand <group>` | `easygroup.admin` | lists commands accessible to a group and its other permissions. |
+| `/findperm <command>` | `findperms.use` | shows the command's aliases and required permissions. |
+| `/findperm permlist` | `findperms.use` | lists registered commands grouped by permission. |
+
+### moderation and operations
+
+these commands require `ecoshop.admin.manage`.
+
+| command | description |
+|---|---|
+| `/bansearch <query>` | searches TShock ban entries by identifier or reason. |
+| `/uuidmatch <player>` | finds other accounts with the same UUID. |
+| `/ipmatch <player>` | finds accounts with a matching IP address. |
+| `/run <command1; command2>` | queues multiple commands for execution. |
+| `/tasks` | shows configured scheduled tasks and their last run time. |
+| `/send <r,g,b> <message>` | broadcasts a message using the given RGB color. |
+
+### general and updater commands
+
+| command | permission | description |
+|---|---|---|
+| `/servercore`, `/sc` | `servercore.help` | shows the ServerCore command list. |
+| `/sc autoupdate <on|off>` | `servercore.help` and `servercore.admin` | enables or disables periodic update checks. |
+| `/scupdate <url|--latest|-f>` | `servercore.admin` | downloads an update to the staging directory. alias: `/supdate`. |
+| `/settoken <token>` | `servercore.admin` | saves the GitHub token in encrypted form. |
+| `/setdiscordtoken <token>` | `servercore.admin` | saves the Discord bot token and enables the Discord module. |
+| `/link` | `servercore.user` | generates a code to link your TShock account to Discord. |
+
+## installation
+
+### requirements
+
+- TShock 6.1.0
+- .NET 9 runtime on the server
+- .NET 9 SDK to build from source
+
+### build
+
+from the repository root, run:
+
+~~~bash
+dotnet build ServerCore/ServerCore.csproj -c Release
+~~~
+
+the build output is in:
+
+~~~text
+ServerCore/bin/Release/net9.0/
+~~~
+
+copy `ServerCore.dll` and the dependency DLLs from that directory into the server's `ServerPlugins/` directory. restart the server and check the TShock log for initialization messages.
+
+## configuration
+
+ServerCore reads its configuration from `ecoshop.json` in TShock's save directory, usually:
+
+~~~text
+tshock/ecoshop.json
+~~~
+
+the file is created on first startup. it contains the economy, shop, scheduled task, updater, Discord, and logging settings.
+
+| setting | default | description |
+|---|---:|---|
+| `CurrencyName` | `Credits` | currency name used when the configured format cannot be applied. |
+| `CurrencyFormat` | `${0:N0}` | .NET format string used to display balances. |
+| `DefaultBalance` | `100` | starting balance used when an account has no saved balance yet. |
+| `Ranks` | sample ranks | shop entries. each entry has `GroupName`, `DisplayName`, and `Price`. |
+| `ScheduledTasks` | sample tasks | commands to run on an interval. each entry has `Name`, `Command`, `Interval`, and `Enabled`. |
+| `AutoUpdate` | `false` | enables periodic update checks. |
+| `DiscordEnabled` | `false` | enables the Discord bot after a token has been set. |
+| `DiscordChannelId` | `0` | channel where Discord commands are accepted. |
+| `DiscordCommandPrefix` | `/` | prefix required before a command sent in the configured channel. |
+| `Logging.Enabled` | `false` | enables Discord logging for events sent to the logging service. |
+| `Logging.ModerationChannelId` | `0` | channel for moderation logs. |
+| `Logging.SecurityChannelId` | `0` | channel for security logs. |
+| `Logging.EconomyChannelId` | `0` | channel for economy logs. |
+| `Logging.SystemChannelId` | `0` | channel for system logs. |
+
+scheduled task intervals use a number followed by a unit:
+
+- `30s` for seconds
+- `10m` for minutes
+- `2h` for hours
+- `1d` for days
+
+the sample ranks and tasks are only added when the config file is first created. editing the file later does not automatically merge new defaults into an existing config.
+
+### token storage
+
+`/settoken` and `/setdiscordtoken` encrypt the supplied token before saving it to `ecoshop.json`. the encryption key is stored separately in:
+
+~~~text
+tshock/servercore.key
+~~~
+
+keep the key file with the server data and do not publish it. without that key, saved tokens cannot be decrypted.
+
+## discord setup
+
+1. create a Discord bot and enable the Message Content intent in the Discord Developer Portal.
+2. invite the bot to your server with permission to read and send messages in the relevant channels.
+3. in-game, run `/setdiscordtoken <bot-token>`. this saves the token, enables the module, and requires a server restart.
+4. set `DiscordChannelId` in `ecoshop.json` to the channel used for remote commands.
+5. restart the server.
+6. log in to a TShock account and run `/link`.
+7. send the bot a direct message containing `!link <code>`. the code expires after 10 minutes.
+
+after linking, send commands in the configured channel using the prefix from `DiscordCommandPrefix` (default: `/`). commands run as the linked TShock account, so that account's group permissions apply.
+
+logging channels are configured separately under `Logging`. the bot needs permission to view and send messages in each configured channel.
+
+## scheduled tasks
+
+scheduled tasks are configured in the `ScheduledTasks` array in `ecoshop.json`.
+
+example:
+
+~~~json
+{
+  "Name": "daily-broadcast",
+  "Command": "send 255,255,255 Server restart in 5 minutes.",
+  "Interval": "24h",
+  "Enabled": false
+}
+~~~
+
+the task runner checks the configured intervals and queues due commands to run on the server thread. `/tasks` shows each task's enabled state and last recorded run time.
+
+## updates
+
+`/scupdate <url>` downloads a DLL or ZIP into:
+
+~~~text
+ServerPlugins/updates/
+~~~
+
+the staged files are copied into `ServerPlugins/` during the next startup, so the server needs to be restarted to apply an update.
+
+`/scupdate --latest` checks for a GitHub Actions artifact. `/scupdate -f` forces another download even when the artifact ID matches the one saved in the config. `/sc autoupdate on` enables checks every 30 minutes; use `/sc autoupdate off` to disable them.
+
+the current artifact endpoint is still set to `darynx/ServerCore` in the source. update that value in `ServerCore/Updater/UpdateModule.cs` before using artifact-based updates with this repository.
+
+## notes
+
+- alt detection only checks players who join with a logged-in TShock account.
+- UUID/IP matches are not proof that two accounts belong to the same person.
+- `/pay` only works when the target player is online and logged in.
+- `/egroup` works with commands registered in TShock's command list. it adds or removes the permission nodes attached to a command; it does not create new permission nodes.
+- the update helper stages files for the next startup rather than replacing a loaded plugin immediately.
