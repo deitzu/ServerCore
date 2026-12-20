@@ -72,21 +72,26 @@ namespace ServerCore.Moderation
 
             string targetName = args.Parameters[0];
             var user = TShock.UserAccounts.GetUserAccountByName(targetName);
+            string displayName;
             string[] targetIps;
 
-            if (user == null)
+            if (user != null)
             {
-                var players = TSPlayer.FindByNameOrID(targetName);
-                if (players.Count == 0) { args.Player.SendErrorMessage("Player not found."); return; }
-
-                user = players[0].Account;
-                if (user == null) { args.Player.SendErrorMessage("Player has no account."); return; }
-
-                targetIps = IpUtils.ParseKnownIps(players[0].IP);
+                displayName = user.Name;
+                targetIps = IpUtils.ParseKnownIps(user.KnownIps);
             }
             else
             {
-                targetIps = IpUtils.ParseKnownIps(user.KnownIps);
+                var players = TSPlayer.FindByNameOrID(targetName);
+                if (players.Count == 0)
+                {
+                    args.Player.SendErrorMessage("Player not found.");
+                    return;
+                }
+
+                var target = players[0];
+                displayName = target.Name;
+                targetIps = IpUtils.ParseKnownIps(target.IP);
             }
 
             if (targetIps.Length == 0)
@@ -97,13 +102,14 @@ namespace ServerCore.Moderation
 
             var matches = TShock.UserAccounts.GetUserAccounts()
                 .Where(account =>
-                    account.ID != user.ID &&
+                    (user == null || account.ID != user.ID) &&
                     targetIps.Any(ip => IpUtils.Contains(account.KnownIps, ip)))
                 .ToList();
 
-            args.Player.SendInfoMessage($"--- IP Matches for {user.Name} ---");
+            args.Player.SendInfoMessage($"--- IP Matches for {displayName} ---");
             if (matches.Count == 0) args.Player.SendInfoMessage("No matches found.");
-            else args.Player.SendInfoMessage(string.Join(", ", matches.Select(a => a.Name)));
+            else args.Player.SendInfoMessage(string.Join(", ", matches.Select(account => account.Name)));
+        }
         }
     }
 }
