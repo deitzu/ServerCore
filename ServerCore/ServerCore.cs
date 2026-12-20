@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Terraria;
 using TerrariaApi.Server;
 using TShockAPI;
+using TShockAPI.Hooks;
 using ServerCore.Economy;
 using ServerCore.Permissions;
 using ServerCore.Groups;
@@ -66,7 +67,7 @@ namespace ServerCore
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.UuidMatch, "uuidmatch"));
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.IpMatch, "ipmatch"));
 
-                ServerApi.Hooks.NetGreetPlayer.Register(this, OnNetGreetPlayer);
+                PlayerHooks.PlayerPostLogin += OnPlayerPostLogin;
             }
             catch (Exception ex)
             {
@@ -76,9 +77,9 @@ namespace ServerCore
             ServerApi.Hooks.GameUpdate.Register(this, OnGameUpdate);
         }
 
-        private void OnNetGreetPlayer(GreetPlayerEventArgs args)
+        private void OnPlayerPostLogin(PlayerPostLoginEventArgs args)
         {
-            AltDetection.OnJoin(TShock.Players[args.Who]);
+            AltDetection.OnJoin(args.Player);
         }
 
         public static void NextTick(Action action)
@@ -108,7 +109,7 @@ namespace ServerCore
         {
             if (disposing)
             {
-                ServerApi.Hooks.NetGreetPlayer.Deregister(this, OnNetGreetPlayer);
+                PlayerHooks.PlayerPostLogin -= OnPlayerPostLogin;
                 ServerApi.Hooks.GameUpdate.Deregister(this, OnGameUpdate);
                 UpdateModule.Dispose();
                 TaskRunner.Dispose();
