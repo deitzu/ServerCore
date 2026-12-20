@@ -19,9 +19,10 @@ namespace ServerCore.Tests
                 "Davidf",
                 "/who",
                 TimeSpan.FromMilliseconds(12),
-                output));
+                output,
+                "deitzu"));
 
-            Assert.StartsWith("> *Davidf* executed: `/who` · **12 ms**\n\n```diff\n", result);
+            Assert.StartsWith("> *Davidf* (in-game: `deitzu`) executed: `/who` · **12 ms**\n\n```diff\n", result);
             Assert.Contains("[INFO] Online players: 2", result);
             Assert.Contains("+ [OK] Account linked.", result);
             Assert.Contains("- [ERROR] Permission denied.", result);
@@ -92,9 +93,10 @@ namespace ServerCore.Tests
         public void FormatCommandOutput_EscapesMarkdownInUsernameAndCommand()
         {
             string result = Assert.Single(DiscordOutputFormatter.FormatCommandOutput(
-                "A*B", "/say `hello`", TimeSpan.Zero, Array.Empty<DiscordOutputEntry>()));
+                "A*B", "/say `hello`", TimeSpan.Zero, Array.Empty<DiscordOutputEntry>(), "de`itzu"));
 
             Assert.Contains("*A\\*B*", result);
+            Assert.Contains("(in-game: `deˋitzu`)", result);
             Assert.Contains("`/say ˋhelloˋ`", result);
         }
     }
