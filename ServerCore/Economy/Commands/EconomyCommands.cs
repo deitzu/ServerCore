@@ -199,6 +199,7 @@ namespace ServerCore.Economy.Commands
             switch (subCommand)
             {
                 case "give":
+                {
                     int currentBalance = EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance);
                     if ((long)currentBalance + amount > int.MaxValue)
                     {
@@ -208,7 +209,9 @@ namespace ServerCore.Economy.Commands
                     EcoShopModule.DB.UpdateBalance(user.ID, amount);
                     args.Player.SendSuccessMessage($"Gave {EcoShopModule.FormatCurrency(amount)} to {user.Name}.");
                     break;
+                }
                 case "take":
+                {
                     int balanceBeforeTake = EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance);
                     if ((long)balanceBeforeTake - amount < int.MinValue)
                     {
@@ -218,6 +221,7 @@ namespace ServerCore.Economy.Commands
                     EcoShopModule.DB.UpdateBalance(user.ID, -amount);
                     args.Player.SendSuccessMessage($"Took {EcoShopModule.FormatCurrency(amount)} from {user.Name}.");
                     break;
+                }
                 case "set":
                     EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance); // Ensure user exists in table
                     EcoShopModule.DB.SetBalance(user.ID, amount);
