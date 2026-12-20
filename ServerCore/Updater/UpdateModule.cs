@@ -230,70 +230,74 @@ namespace ServerCore.Updater
             }
         }
 
-        private static async void SUpdateCommand(CommandArgs args)
+        private static void SUpdateCommand(CommandArgs args)
         {
-            if (args.Parameters.Count < 1)
+            _ = SUpdateCommandAsync(args);
+        }
+
+        private static async Task SUpdateCommandAsync(CommandArgs args)
+        {
+            try
             {
-                args.Player.SendErrorMessage("Syntax: /scupdate <url> OR /scupdate --latest");
-                return;
-            }
+                if (args.Parameters.Count < 1)
+                {
+                    args.Player.SendErrorMessage("Syntax: /scupdate <url> OR /scupdate --latest");
+                    return;
+                }
 
-            string input = args.Parameters[0];
-            string stagingDir = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates");
-
-            if (!Directory.Exists(stagingDir))
+                string input = args.Parameters[0];
+                string stagingDir = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates");
                 Directory.CreateDirectory(stagingDir);
 
-            if (input == "--latest" || input == "-f")
-            {
-                args.Player.SendInfoMessage("Checking for updates on GitHub...");
-                await PerformUpdateCheck(false, input == "-f");
-            }
-            else
-            {
-                // Manual URL logic
+                if (input == "--latest" || input == "-f")
+                {
+                    args.Player.SendInfoMessage("Checking for updates on GitHub...");
+                    await PerformUpdateCheck(false, input == "-f");
+                    return;
+                }
+
                 string url = input.Trim();
                 if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
                 {
                     url = "https://" + url;
                 }
 
-                if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uriResult) || (uriResult.Scheme != Uri.UriSchemeHttp && uriResult.Scheme != Uri.UriSchemeHttps))
+                if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uriResult) ||
+                    (uriResult.Scheme != Uri.UriSchemeHttp && uriResult.Scheme != Uri.UriSchemeHttps))
                 {
                     args.Player.SendErrorMessage($"Invalid URL provided: {url}");
                     return;
                 }
+
                 string fileName = Path.GetFileName(uriResult.AbsolutePath);
                 if (string.IsNullOrEmpty(fileName)) fileName = "update.dll";
                 string tempFilePath = Path.Combine(stagingDir, fileName);
 
                 args.Player.SendInfoMessage("Downloading update...");
-                try
+                using (HttpClient client = new HttpClient())
                 {
-                    using (HttpClient client = new HttpClient())
-                    {
-                        byte[] data = await client.GetByteArrayAsync(url);
-                        await File.WriteAllBytesAsync(tempFilePath, data);
-                    }
+                    byte[] data = await client.GetByteArrayAsync(url);
+                    await File.WriteAllBytesAsync(tempFilePath, data);
+                }
 
-                    if (fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                    {
-                        ZipFile.ExtractToDirectory(tempFilePath, stagingDir, true);
-                        File.Delete(tempFilePath);
-                        SendPlayerSuccess(args.Player, "ZIP extracted to staging. Restart to apply.");
-                    }
-                    else
-                    {
-                        string targetPath = Path.Combine(stagingDir, "ServerCore.dll");
-                        if (File.Exists(targetPath)) File.Delete(targetPath);
-                        File.Move(tempFilePath, targetPath);
-                        SendPlayerSuccess(args.Player, "Update downloaded. Restart to apply.");
-                    }
-                }
-                catch (Exception ex)
+                if (fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                 {
-                    SendPlayerError(args.Player, $"Update failed: {ex.Message}");
+                    ZipFile.ExtractToDirectory(tempFilePath, stagingDir, true);
+                    File.Delete(tempFilePath);
+                    SendPlayerSuccess(args.Player, "ZIP extracted to staging. Restart to apply.");
                 }
+                else
+                {
+                    string targetPath = Path.Combine(stagingDir, "ServerCore.dll");
+                    if (File.Exists(targetPath)) File.Delete(targetPath);
+                    File.Move(tempFilePath, targetPath);
+                    SendPlayerSuccess(args.Player, "Update downloaded. Restart to apply.");
+                }
+            }
+            catch (Exception ex)
+            {
+                TShock.Log.Error($"ServerCore: Manual update failed: {ex}");
+                SendPlayerError(args.Player, $"Update failed: {ex.Message}");
             }
         }
     }
