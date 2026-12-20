@@ -60,7 +60,14 @@ namespace ServerCore.Economy
                 File.WriteAllText(path, JsonConvert.SerializeObject(config, Formatting.Indented));
                 return config;
             }
-            return JsonConvert.DeserializeObject<EcoConfig>(File.ReadAllText(path)) ?? new EcoConfig();
+            var config = JsonConvert.DeserializeObject<EcoConfig>(File.ReadAllText(path)) ?? new EcoConfig();
+            config.Ranks = config.Ranks?.Where(rank => rank != null).ToList() ?? new List<RankItem>();
+            config.ScheduledTasks = config.ScheduledTasks?.Where(task => task != null).ToList() ?? new List<ScheduledTask>();
+            config.Logging ??= new LoggingConfig();
+            config.DiscordCommandPrefix = string.IsNullOrEmpty(config.DiscordCommandPrefix) ? "/" : config.DiscordCommandPrefix;
+            config.GitHubToken ??= "";
+            config.DiscordToken ??= "";
+            return config;
         }
 
         public void Write()
