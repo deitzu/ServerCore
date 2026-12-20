@@ -16,7 +16,6 @@ namespace ServerCore.Discord
         public static void Initialize()
         {
             TShock.Log.ConsoleInfo("ServerCore (Discord): Initializing module...");
-            // Always Register In-Game Commands first
             TShockAPI.Commands.ChatCommands.Add(new Command("servercore.user", LinkCommand, "link")
             {
                 HelpText = "Generates a code to link your Discord account."
@@ -42,7 +41,6 @@ namespace ServerCore.Discord
             }
 
             TShock.Log.ConsoleInfo("ServerCore (Discord): Starting background connection task...");
-            // Start the bot in a background task to avoid blocking and capture errors
             Task.Run(async () =>
             {
                 try
@@ -92,7 +90,6 @@ namespace ServerCore.Discord
         {
             if (message.Author.IsBot) return;
 
-            // Handle Direct Messages for Linking
             if (message.Channel is IDMChannel)
             {
                 if (message.Content.StartsWith("!link "))
@@ -102,7 +99,6 @@ namespace ServerCore.Discord
                 return;
             }
 
-            // Handle Channel Commands
             if (message.Channel.Id == EcoShopModule.Config.DiscordChannelId)
             {
                 if (message.Content.StartsWith(EcoShopModule.Config.DiscordCommandPrefix))
