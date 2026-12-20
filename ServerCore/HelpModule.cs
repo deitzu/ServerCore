@@ -5,99 +5,132 @@ namespace ServerCore
 {
     public static class HelpModule
     {
+        private static readonly ScCommandRouter Router = new();
+
         public static void Initialize()
         {
-            Commands.ChatCommands.Add(new Command("servercore.help", ServerCoreHelp, "servercore", "sc")
+            Router.Register(
+                "",
+                null,
+                "/sc help",
+                ShowHelp);
+
+            Router.Register(
+                "help",
+                null,
+                "/sc help",
+                ShowHelp);
+
+            Router.Register(
+                "discord",
+                null,
+                "/sc discord status",
+                HandleDiscordRoute);
+
+            Router.Register(
+                "autoupdate",
+                null,
+                "/sc autoupdate <on|off>",
+                HandleAutoUpdateRoute,
+                aliases: new[] { "update autoupdate" });
+
+            Commands.ChatCommands.Add(new Command("servercore.help", Router.Dispatch, "servercore", "sc")
             {
-                HelpText = "Shows help for all ServerCore modules."
+                HelpText = "Shows the ServerCore command list."
             });
         }
 
-        private static void ServerCoreHelp(CommandArgs args)
+        private static void ShowHelp(TSPlayer player, IReadOnlyList<string> arguments)
         {
-            if (args.Parameters.Count > 0 && args.Parameters[0].Equals("discord", StringComparison.OrdinalIgnoreCase))
+            player.SendInfoMessage("--- ServerCore Management Utilities ---");
+
+            player.SendInfoMessage("Economy & Shop:");
+            player.SendInfoMessage("  /bal [player] - View currency balance.");
+            player.SendInfoMessage("  /pay <player> <amount> - Transfer funds.");
+            player.SendInfoMessage("  /lb [limit] - View wealth leaderboard.");
+            player.SendInfoMessage("  /shop - List available ranks.");
+            player.SendInfoMessage("  /shop info <rank> - View rank details.");
+            player.SendInfoMessage("  /buyrank <rank> - Purchase a rank.");
+
+            player.SendInfoMessage("Administration:");
+            player.SendInfoMessage("  /eco <give|take|set|reload> <player> [amount] - Manage economy.");
+            player.SendInfoMessage("  /egroup <addcommand|delcommand|listcommand> <group> [cmd] - Manage groups.");
+            player.SendInfoMessage("  /shop <add|del|setprice|setname|setgroup|list|clear> - Shop editor.");
+            player.SendInfoMessage("  /sc autoupdate <on|off> - Toggle background updates (requires a GitHub PAT).");
+            player.SendInfoMessage("  /sc discord status - View Discord gateway and command timing status (admin).");
+            player.SendInfoMessage("  /scupdate <url|--latest> - Download a URL or the latest public release (no GitHub PAT needed).");
+            player.SendInfoMessage("  /settoken <token> - Set the GitHub PAT for background auto-updates only.");
+            player.SendInfoMessage("  /setdiscordtoken <token> - Encrypt Discord token.");
+            player.SendInfoMessage("  /link - Link your account to Discord.");
+
+            player.SendInfoMessage("Operations:");
+            player.SendInfoMessage("  /run <cmd1; cmd2> - Run multiple commands.");
+            player.SendInfoMessage("  /tasks - List scheduled tasks status.");
+            player.SendInfoMessage("  /send <r,g,b> <msg> - Raw colored broadcast.");
+
+            player.SendInfoMessage("Permissions:");
+            player.SendInfoMessage("  /findperm <command> - Lookup permissions.");
+            player.SendInfoMessage("  /findperm permlist - List all server permissions.");
+
+            if (player.HasPermission("ecoshop.admin.manage"))
             {
-                if (!args.Player.HasPermission("servercore.admin"))
-                {
-                    args.Player.SendErrorMessage("You do not have permission to view Discord status.");
-                    return;
-                }
+                player.SendInfoMessage("Moderation (Admin):");
+                player.SendInfoMessage("  /bansearch <query> - Search detailed ban info.");
+                player.SendInfoMessage("  /uuidmatch <player> - Find accounts with same UUID.");
+                player.SendInfoMessage("  /ipmatch <player> - Find accounts with same IP.");
+            }
+        }
 
-                if (args.Parameters.Count == 2 && args.Parameters[1].Equals("status", StringComparison.OrdinalIgnoreCase))
-                {
-                    foreach (string line in DiscordModule.GetStatusLines())
-                        args.Player.SendInfoMessage(line);
-                    return;
-                }
-
-                args.Player.SendErrorMessage("Syntax: /sc discord status");
+        private static void HandleDiscordRoute(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (!player.HasPermission("servercore.admin"))
+            {
+                player.SendErrorMessage("You do not have permission to view Discord status.");
                 return;
             }
 
-            if (args.Parameters.Count >= 2 && args.Parameters[0].ToLower() == "autoupdate")
+            if (arguments.Count == 1 &&
+                arguments[0].Equals("status", StringComparison.OrdinalIgnoreCase))
             {
-                if (!args.Player.HasPermission("servercore.admin"))
-                {
-                    args.Player.SendErrorMessage("You do not have permission to manage automatic updates.");
-                    return;
-                }
+                foreach (string line in DiscordModule.GetStatusLines())
+                    player.SendInfoMessage(line);
 
-                string toggle = args.Parameters[1].ToLower();
-                if (toggle == "on" || toggle == "true")
-                {
-                    Economy.EcoShopModule.Config.AutoUpdate = true;
-                    Economy.EcoShopModule.Config.Write();
-                    args.Player.SendSuccessMessage("Automatic updates enabled.");
-                }
-                else if (toggle == "off" || toggle == "false")
-                {
-                    Economy.EcoShopModule.Config.AutoUpdate = false;
-                    Economy.EcoShopModule.Config.Write();
-                    args.Player.SendSuccessMessage("Automatic updates disabled.");
-                }
-                else
-                {
-                    args.Player.SendErrorMessage("Syntax: /sc autoupdate <on|off>");
-                }
                 return;
             }
 
-            args.Player.SendInfoMessage("--- ServerCore Management Utilities ---");
-            
-            args.Player.SendInfoMessage("Economy & Shop:");
-            args.Player.SendInfoMessage("  /bal [player] - View currency balance.");
-            args.Player.SendInfoMessage("  /pay <player> <amount> - Transfer funds.");
-            args.Player.SendInfoMessage("  /lb [limit] - View wealth leaderboard.");
-            args.Player.SendInfoMessage("  /shop - List available ranks.");
-            args.Player.SendInfoMessage("  /shop info <rank> - View rank details.");
-            args.Player.SendInfoMessage("  /buyrank <rank> - Purchase a rank.");
+            player.SendErrorMessage("Syntax: /sc discord status");
+        }
 
-            args.Player.SendInfoMessage("Administration:");
-            args.Player.SendInfoMessage("  /eco <give|take|set|reload> <player> [amount] - Manage economy.");
-            args.Player.SendInfoMessage("  /egroup <addcommand|delcommand|listcommand> <group> [cmd] - Manage groups.");
-            args.Player.SendInfoMessage("  /shop <add|del|setprice|setname|setgroup|list|clear> - Shop editor.");
-            args.Player.SendInfoMessage("  /sc autoupdate <on|off> - Toggle background updates (requires a GitHub PAT).");
-            args.Player.SendInfoMessage("  /sc discord status - View Discord gateway and command timing status (admin).");
-            args.Player.SendInfoMessage("  /scupdate <url|--latest> - Download a URL or the latest public release (no GitHub PAT needed).");
-            args.Player.SendInfoMessage("  /settoken <token> - Set the GitHub PAT for background auto-updates only.");
-            args.Player.SendInfoMessage("  /setdiscordtoken <token> - Encrypt Discord token.");
-            args.Player.SendInfoMessage("  /link - Link your account to Discord.");
-            
-            args.Player.SendInfoMessage("Operations:");
-            args.Player.SendInfoMessage("  /sc run <cmd1; cmd2> - Run multiple commands.");
-            args.Player.SendInfoMessage("  /tasks - List scheduled tasks status.");
-            args.Player.SendInfoMessage("  /send <r,g,b> <msg> - Raw colored broadcast.");
-
-            args.Player.SendInfoMessage("Permissions:");
-            args.Player.SendInfoMessage("  /findperm <command> - Lookup permissions.");
-            args.Player.SendInfoMessage("  /findperm permlist - List all server permissions.");
-
-            if (args.Player.HasPermission("ecoshop.admin.manage"))
+        private static void HandleAutoUpdateRoute(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (arguments.Count == 0)
             {
-                args.Player.SendInfoMessage("Moderation (Admin):");
-                args.Player.SendInfoMessage("  /bansearch <query> - Search detailed ban info.");
-                args.Player.SendInfoMessage("  /uuidmatch <player> - Find accounts with same UUID.");
-                args.Player.SendInfoMessage("  /ipmatch <player> - Find accounts with same IP.");
+                ShowHelp(player, arguments);
+                return;
+            }
+
+            if (!player.HasPermission("servercore.admin"))
+            {
+                player.SendErrorMessage("You do not have permission to manage automatic updates.");
+                return;
+            }
+
+            string toggle = arguments[0].ToLowerInvariant();
+            if (toggle == "on" || toggle == "true")
+            {
+                Economy.EcoShopModule.Config.AutoUpdate = true;
+                Economy.EcoShopModule.Config.Write();
+                player.SendSuccessMessage("Automatic updates enabled.");
+            }
+            else if (toggle == "off" || toggle == "false")
+            {
+                Economy.EcoShopModule.Config.AutoUpdate = false;
+                Economy.EcoShopModule.Config.Write();
+                player.SendSuccessMessage("Automatic updates disabled.");
+            }
+            else
+            {
+                player.SendErrorMessage("Syntax: /sc autoupdate <on|off>");
             }
         }
     }

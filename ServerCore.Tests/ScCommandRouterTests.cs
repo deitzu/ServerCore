@@ -1,0 +1,105 @@
+using ServerCore;
+
+namespace ServerCore.Tests
+{
+    public class ScCommandRouterTests
+    {
+        [Fact]
+        public void TryResolve_PrefersLongestMatchingRoute()
+        {
+            var router = new ScCommandRouter();
+            ScCommandRouter.ScCommandHandler handler = (_, _) => { };
+
+            router.Register("shop", "shop.use", "/sc shop", handler);
+            router.Register("shop info", "shop.info", "/sc shop info <rank>", handler);
+
+            Assert.True(router.TryResolve(new[] { "SHOP", "INFO", "VIP" }, out var match));
+            Assert.NotNull(match);
+            Assert.Equal("shop info", match.Path);
+            Assert.Equal("shop.info", match.Permission);
+            Assert.Equal(new[] { "VIP" }, match.Arguments);
+        }
+
+        [Fact]
+        public void TryResolve_MatchesRoutesCaseInsensitively()
+        {
+            var router = new ScCommandRouter();
+            ScCommandRouter.ScCommandHandler handler = (_, _) => { };
+
+            router.Register("discord status", null, "/sc discord status", handler);
+
+            Assert.True(router.TryResolve(new[] { "DiScOrD", "StAtUs" }, out var match));
+            Assert.NotNull(match);
+            Assert.Equal("discord status", match.Path);
+        }
+
+        [Fact]
+        public void Register_AllowsAliasesToShareTheSameHandlerAndPermission()
+        {
+            var router = new ScCommandRouter();
+            ScCommandRouter.ScCommandHandler handler = (_, _) => { };
+
+            router.Register(
+                "update autoupdate",
+                "servercore.admin",
+                "/sc update autoupdate <on|off>",
+                handler,
+                "No permission.",
+                "autoupdate");
+
+            Assert.True(router.TryResolve(new[] { "update", "autoupdate", "on" }, out var canonical));
+            Assert.True(router.TryResolve(new[] { "autoupdate", "off" }, out var alias));
+
+            Assert.NotNull(canonical);
+            Assert.NotNull(alias);
+            Assert.Equal(canonical.Permission, alias.Permission);
+            Assert.Same(canonical.Handler, alias.Handler);
+            Assert.Equal(new[] { "on" }, canonical.Arguments);
+            Assert.Equal(new[] { "off" }, alias.Arguments);
+        }
+
+        [Fact]
+        public void Register_RejectsDuplicateRoutes()
+        {
+            var router = new ScCommandRouter();
+            ScCommandRouter.ScCommandHandler handler = (_, _) => { };
+
+            router.Register("shop list", null, "/sc shop list", handler);
+
+            Assert.Throws<InvalidOperationException>(() =>
+                router.Register("SHOP LIST", null, "/sc shop list", handler));
+        }
+
+        [Fact]
+        public void TryResolve_ReturnsFalseWhenNoRouteMatchesAndNoFallbackIsRegistered()
+        {
+            var router = new ScCommandRouter();
+            router.Register("help", null, "/sc help", (_, _) => { });
+
+            Assert.False(router.TryResolve(new[] { "not-a-route" }, out var match));
+            Assert.Null(match);
+        }
+
+        [Fact]
+        public void TryResolve_UsesEmptyPathAsFallbackForHelpAndUnknownCommands()
+        {
+            var router = new ScCommandRouter();
+            ScCommandRouter.ScCommandHandler helpHandler = (_, _) => { };
+
+            router.Register(string.Empty, null, "/sc help", helpHandler);
+            router.Register("discord", null, "/sc discord status", (_, _) => { });
+
+            Assert.True(router.TryResolve(Array.Empty<string>(), out var root));
+            Assert.True(router.TryResolve(new[] { "unknown" }, out var fallback));
+            Assert.True(router.TryResolve(new[] { "discord", "status" }, out var discord));
+
+            Assert.NotNull(root);
+            Assert.NotNull(fallback);
+            Assert.NotNull(discord);
+            Assert.Equal(string.Empty, root.Path);
+            Assert.Equal(string.Empty, fallback.Path);
+            Assert.Equal("discord", discord.Path);
+            Assert.Same(helpHandler, fallback.Handler);
+        }
+    }
+}

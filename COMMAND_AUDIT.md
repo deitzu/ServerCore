@@ -1,6 +1,6 @@
 # ServerCore Command Audit
 
-> Status: initial audit and proposed command map. No command registrations or output behavior are changed by this document alone.
+> Status: command infrastructure is implemented locally on `refactor/command-system`. The existing `/sc` help, Discord status, and auto-update routes are now dispatched through the router; their output styling is unchanged. Build/test validation is pending because this Cloud Shell has the .NET 9 runtime but no .NET SDK.
 
 ## Scope
 
