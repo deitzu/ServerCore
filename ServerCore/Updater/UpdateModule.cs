@@ -62,8 +62,11 @@ namespace ServerCore.Updater
             _updateTimer.AutoReset = true;
             _updateTimer.Enabled = true;
 
-            // Check once on startup; periodic checks remain controlled by AutoUpdate.
-            Task.Run(() => PerformUpdateCheck(false));
+            // Automatic update checks stay disabled unless explicitly enabled in config.
+            if (EcoShopModule.Config.AutoUpdate)
+            {
+                Task.Run(() => PerformUpdateCheck(true));
+            }
         }
 
         public static void Dispose()
