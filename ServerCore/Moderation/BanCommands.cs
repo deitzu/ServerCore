@@ -110,6 +110,5 @@ namespace ServerCore.Moderation
             if (matches.Count == 0) args.Player.SendInfoMessage("No matches found.");
             else args.Player.SendInfoMessage(string.Join(", ", matches.Select(account => account.Name)));
         }
-        }
     }
 }
