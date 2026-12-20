@@ -1,3 +1,5 @@
+> **Archived:** This standalone project is a historical snapshot and is no longer maintained. The active implementation is [ServerCore/Permissions/FindPerms.cs](../ServerCore/Permissions/FindPerms.cs), shipped through the main ServerCore plugin. Build and deploy ServerCore from the repository root; keep this project for reference only. Its standalone dependencies may be outdated.
+
 # FindPerms TShock Plugin
 
 A TShock 6 plugin for Terraria 1.4.5.x, targeting .NET 9.
