@@ -104,7 +104,6 @@ namespace ServerCore.Economy
                 }
             }
 
-            // If user not in table, insert with default balance
             _db.Query("INSERT INTO EcoShop_Balances (AccountID, Balance) VALUES (@0, @1)", accountId, defaultBalance);
             return defaultBalance;
         }
