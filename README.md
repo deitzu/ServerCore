@@ -225,6 +225,16 @@ the staged files are copied into `ServerPlugins/` during the next startup, so th
 
 the artifact updater targets `deitzu/ServerCore` and only accepts active `ServerCore-dll` artifacts built from the `main` branch. update the repository constants in `ServerCore/Updater/UpdateModule.cs` if the repository is moved or renamed.
 
+## archived standalone projects
+
+The following directories contain the original standalone versions of modules that are now part of ServerCore. They are retained as historical references and are not maintained, built by CI, or intended for deployment:
+
+- `EasyGroup/` → active implementation: `ServerCore/Groups/`
+- `EcoShop/` → active implementation: `ServerCore/Economy/`
+- `FindPerms/` → active implementation: `ServerCore/Permissions/`
+
+Use the main ServerCore project for current builds and server deployments. The archived project files may reference older dependencies.
+
 ## notes
 
 - alt detection only checks players who join with a logged-in TShock account.
