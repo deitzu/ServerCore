@@ -125,21 +125,21 @@ namespace ServerCore.Updater
 
                     if (latestArtifact == null)
                     {
-                        if (!silent) TSPlayer.Server.SendErrorMessage("ServerCore: No active main-branch build artifacts found on GitHub.");
+                        if (!silent) SendServerError("ServerCore: No active main-branch build artifacts found on GitHub.");
                         return;
                     }
 
                     long artifactId = latestArtifact["id"]?.Value<long>() ?? 0;
                     if (!force && artifactId != 0 && artifactId == EcoShopModule.Config.LastArtifactId)
                     {
-                        if (!silent) TSPlayer.Server.SendInfoMessage("ServerCore: You are already running the latest build.");
+                        if (!silent) SendServerInfo("ServerCore: You are already running the latest build.");
                         return;
                     }
 
                     string? downloadUrl = latestArtifact["archive_download_url"]?.ToString();
                     if (string.IsNullOrEmpty(downloadUrl))
                     {
-                        if (!silent) TSPlayer.Server.SendErrorMessage("ServerCore: Download URL not found.");
+                        if (!silent) SendServerError("ServerCore: Download URL not found.");
                         return;
                     }
 
@@ -159,14 +159,17 @@ namespace ServerCore.Updater
                         ZipFile.ExtractToDirectory(zipPath, stagingDir, true);
                         File.Delete(zipPath);
 
-                        EcoShopModule.Config.LastArtifactId = artifactId;
-                        EcoShopModule.Config.Write();
-
-                        TShock.Log.ConsoleInfo("ServerCore: Update staged successfully. Restart the server to apply.");
-                        if (!silent)
+                        ServerCore.NextTick(() =>
                         {
-                            TSPlayer.Server.SendSuccessMessage("ServerCore: A new update has been staged. Restart the server to apply it.");
-                        }
+                            EcoShopModule.Config.LastArtifactId = artifactId;
+                            EcoShopModule.Config.Write();
+
+                            TShock.Log.ConsoleInfo("ServerCore: Update staged successfully. Restart the server to apply.");
+                            if (!silent)
+                            {
+                                TSPlayer.Server.SendSuccessMessage("ServerCore: A new update has been staged. Restart the server to apply it.");
+                            }
+                        });
                     }
                 }
             }
@@ -175,13 +178,34 @@ namespace ServerCore.Updater
                 TShock.Log.Error($"ServerCore: Automatic update check failed: {ex}");
                 if (!silent)
                 {
-                    TSPlayer.Server.SendErrorMessage($"ServerCore: Update check failed: {ex.Message}");
+                    SendServerError($"ServerCore: Update check failed: {ex.Message}");
                 }
             }
             finally
             {
                 Interlocked.Exchange(ref _updateCheckRunning, 0);
             }
+        }
+
+
+        private static void SendServerInfo(string message)
+        {
+            ServerCore.NextTick(() => TSPlayer.Server.SendInfoMessage(message));
+        }
+
+        private static void SendServerError(string message)
+        {
+            ServerCore.NextTick(() => TSPlayer.Server.SendErrorMessage(message));
+        }
+
+        private static void SendPlayerSuccess(TSPlayer player, string message)
+        {
+            ServerCore.NextTick(() => player.SendSuccessMessage(message));
+        }
+
+        private static void SendPlayerError(TSPlayer player, string message)
+        {
+            ServerCore.NextTick(() => player.SendErrorMessage(message));
         }
 
         private static void SetTokenCommand(CommandArgs args)
@@ -256,19 +280,19 @@ namespace ServerCore.Updater
                     {
                         ZipFile.ExtractToDirectory(tempFilePath, stagingDir, true);
                         File.Delete(tempFilePath);
-                        args.Player.SendSuccessMessage("ZIP extracted to staging. Restart to apply.");
+                        SendPlayerSuccess(args.Player, "ZIP extracted to staging. Restart to apply.");
                     }
                     else
                     {
                         string targetPath = Path.Combine(stagingDir, "ServerCore.dll");
                         if (File.Exists(targetPath)) File.Delete(targetPath);
                         File.Move(tempFilePath, targetPath);
-                        args.Player.SendSuccessMessage("Update downloaded. Restart to apply.");
+                        SendPlayerSuccess(args.Player, "Update downloaded. Restart to apply.");
                     }
                 }
                 catch (Exception ex)
                 {
-                    args.Player.SendErrorMessage($"Update failed: {ex.Message}");
+                    SendPlayerError(args.Player, $"Update failed: {ex.Message}");
                 }
             }
         }
