@@ -54,7 +54,8 @@ namespace ServerCore.Updater
 
             TShockAPI.Commands.ChatCommands.Add(new Command("servercore.admin", SetTokenCommand, "settoken")
             {
-                HelpText = "Securely sets and encrypts the GitHub token."
+                HelpText = "Securely sets and encrypts the GitHub token.",
+                DoLog = false
             });
 
             _updateTimer = new System.Timers.Timer(30 * 60 * 1000);
