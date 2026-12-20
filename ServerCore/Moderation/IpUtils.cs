@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json;
 
 namespace ServerCore.Moderation
 {
@@ -12,9 +14,34 @@ namespace ServerCore.Moderation
                 return Array.Empty<string>();
             }
 
-            return knownIps.Split(
-                ',',
-                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            string[] ips;
+            string value = knownIps.Trim();
+
+            if (value.StartsWith("[", StringComparison.Ordinal))
+            {
+                try
+                {
+                    ips = JsonConvert.DeserializeObject<List<string>>(value)?.ToArray()
+                        ?? Array.Empty<string>();
+                }
+                catch (JsonException)
+                {
+                    return Array.Empty<string>();
+                }
+            }
+            else
+            {
+                // Keep compatibility with older comma-separated config/database values.
+                ips = value.Split(
+                    ',',
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            }
+
+            return ips
+                .Where(ip => !string.IsNullOrWhiteSpace(ip))
+                .Select(ip => ip.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
         }
 
         public static bool Contains(string? knownIps, string ip)
