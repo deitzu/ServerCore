@@ -49,11 +49,9 @@ namespace ServerCore.Economy
             if (!File.Exists(path))
             {
                 var firstTimeConfig = new EcoConfig();
-                // Add default example ranks only for first-time creation
                 firstTimeConfig.Ranks.Add(new RankItem { GroupName = "vip", DisplayName = "VIP", Price = 1000 });
                 firstTimeConfig.Ranks.Add(new RankItem { GroupName = "mvp", DisplayName = "MVP+", Price = 5000 });
                 
-                // Add default scheduled tasks
                 firstTimeConfig.ScheduledTasks.Add(new ScheduledTask { Name = "AutoSave", Command = "save", Interval = "1h", Enabled = true });
                 firstTimeConfig.ScheduledTasks.Add(new ScheduledTask { Name = "Broadcast", Command = "send 255,255,255 This is a scheduled broadcast.", Interval = "24h", Enabled = false });
 
