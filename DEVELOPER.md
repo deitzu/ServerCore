@@ -24,9 +24,9 @@ The plugin utilizes TShock's integrated database abstraction to manage player ba
 - **Threading**: Database queries are performed synchronously. Keep database work serialized on the server thread unless the underlying TShock database provider explicitly supports concurrent access.
 
 ### 2. Security & Encryption (`EncryptionHelper.cs`)
-Sensitive credentials (GitHub PAT and Discord Bot Token) are protected using AES-256 (CBC mode) symmetric encryption.
+Sensitive credentials (GitHub PAT and Discord Bot Token) are protected using AES-256 (CBC mode) symmetric encryption. The GitHub PAT is read only by the background GitHub Actions-artifact updater; manual URL updates and public-release downloads do not attach it.
 - **Key Management**: A unique 256-bit key is generated per server instance and stored in `tshock/servercore.key`.
-- **Policy**: Raw tokens are never stored on the file system. They are encrypted before being saved to `ecoshop.json`.
+- **Policy**: Raw tokens are never stored on the file system. They are encrypted before being saved to `ecoshop.json`. The GitHub PAT should be a fine-grained token with Actions read access to `deitzu/ServerCore`.
 
 ### 3. Thread Safety (`NextTick`)
 Because Discord events and background timers run on separate threads, any logic that interacts with the Terraria world or TShock player state must be scheduled on the main game thread.
@@ -47,7 +47,7 @@ Remote commands from Discord are executed by a "virtual" player that inherits fr
 - **Dependencies**: TShock 6.2.1, Discord.Net 3.20.2, Newtonsoft.Json.
 
 ### Continuous Integration
-The project uses GitHub Actions (`.github/workflows/dotnet-build.yml`) to restore dependencies, run the test project, and build the plugin on pushes to `main` and pull requests targeting `main`. Artifacts are uploaded as ZIP files containing:
+The project uses GitHub Actions (`.github/workflows/dotnet-build.yml`) to restore dependencies, run the test project, and build the plugin on pushes to `main` and pull requests targeting `main`. CI uploads a workflow artifact for automatic updates. Pushes to `main` also publish a public GitHub Release containing `ServerCore-dll.zip`; manual `/scupdate --latest` downloads this release without a PAT. Workflow artifacts are used only by the background updater and require a PAT with Actions read permission. Build outputs contain:
 - `ServerCore.dll`
 - `Discord.Net.*.dll`
 - Required Microsoft Extension libraries.

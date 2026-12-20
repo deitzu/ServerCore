@@ -43,7 +43,8 @@ a match is only an indicator that accounts share an identifier. it does not prov
 
 - downloads a DLL or ZIP into a staging directory.
 - applies staged files when the server starts.
-- can check GitHub Actions artifacts and periodically check for updates.
+- downloads the latest public GitHub Release without a PAT.
+- can check GitHub Actions artifacts in the background when automatic updates are enabled.
 
 ## commands
 
@@ -105,9 +106,9 @@ these commands require `ecoshop.admin.manage`.
 |---|---|---|
 | `/servercore`, `/sc` | `servercore.help` | shows the ServerCore command list. |
 | `/sc autoupdate <on|off>` | `servercore.help` and `servercore.admin` | enables or disables periodic update checks. |
-| `/scupdate <url|--latest|-f>` | `servercore.admin` | downloads an update to the staging directory. alias: `/supdate`. |
-| `/settoken <token>` | `servercore.admin` | saves the GitHub token in encrypted form. |
-| `/setDiscordtoken <token>` | `servercore.admin` | saves the Discord bot token and enables the Discord module. |
+| `/scupdate <url|--latest>` | `servercore.admin` | downloads a DLL/ZIP URL or the latest public GitHub Release to the staging directory. alias: `/supdate`. No PAT is needed for manual updates; `-f` remains a legacy alias for `--latest`. |
+| `/settoken <token>` | `servercore.admin` | saves the GitHub PAT, used only by background automatic updates. Requires Actions read access. |
+| `/setdiscordtoken <token>` | `servercore.admin` | saves the Discord bot token and enables the Discord module. |
 | `/link` | `servercore.user` | generates a code to link your TShock account to Discord. |
 
 ## installation
@@ -149,9 +150,11 @@ the file is created on first startup. it contains the economy, shop, scheduled t
 | `CurrencyName` | `Credits` | currency name used when the configured format cannot be applied. |
 | `CurrencyFormat` | `${0:N0}` | .NET format string used to display balances. |
 | `DefaultBalance` | `100` | starting balance used when an account has no saved balance yet. |
+| `GitHubToken` | empty | encrypted PAT used only by the background Actions-artifact updater. |
+| `LastArtifactId` | `0` | last main-branch Actions artifact processed by the background updater. |
 | `Ranks` | sample ranks | shop entries. each entry has `GroupName`, `DisplayName`, and `Price`. |
 | `ScheduledTasks` | sample tasks | commands to run on an interval. each entry has `Name`, `Command`, `Interval`, and `Enabled`. |
-| `AutoUpdate` | `false` | enables periodic update checks. |
+| `AutoUpdate` | `false` | enables periodic background checks for GitHub Actions artifacts. Requires a GitHub PAT with Actions read access, configured using `/settoken`. |
 | `DiscordEnabled` | `false` | enables the Discord bot after a token has been set. |
 | `DiscordChannelId` | `0` | channel where Discord commands are accepted. |
 | `DiscordCommandPrefix` | `/` | prefix required before a command sent in the configured channel. |
@@ -172,7 +175,7 @@ the sample ranks and tasks are only added when the config file is first created.
 
 ### token storage
 
-`/settoken` and `/setDiscordtoken` encrypt the supplied token before saving it to `ecoshop.json`. the encryption key is stored separately in:
+`/settoken` and `/setdiscordtoken` encrypt the supplied token before saving it to `ecoshop.json`. The GitHub PAT is used only for background automatic updates; manual URL downloads and `/scupdate --latest` use public resources and do not send or require that PAT. Use a fine-grained token with Actions read permission for `deitzu/ServerCore` if automatic updates are enabled. The encryption key is stored separately in:
 
 ~~~text
 tshock/servercore.key
@@ -184,7 +187,7 @@ keep the key file with the server data and do not publish it. without that key, 
 
 1. create a Discord bot and enable the Message Content intent in the Discord Developer Portal.
 2. invite the bot to your server with permission to read and send messages in the relevant channels.
-3. in-game, run `/setDiscordtoken <bot-token>`. this saves the token, enables the module, and requires a server restart.
+3. in-game, run `/setdiscordtoken <bot-token>`. this saves the token, enables the module, and requires a server restart.
 4. set `DiscordChannelId` in `ecoshop.json` to the channel used for remote commands.
 5. restart the server.
 6. log in to a TShock account and run `/link`.
@@ -221,9 +224,9 @@ ServerPlugins/updates/
 
 the staged files are copied into `ServerPlugins/` during the next startup, so the server needs to be restarted to apply an update.
 
-`/scupdate --latest` checks for a GitHub Actions artifact. `/scupdate -f` forces another download even when the artifact ID matches the one saved in the config. `/sc autoupdate on` enables checks every 30 minutes; use `/sc autoupdate off` to disable them.
+`/scupdate --latest` downloads `ServerCore-dll.zip` from the latest public GitHub Release. This manual path does not require a GitHub PAT. `/scupdate <url>` also downloads a DLL or ZIP from a direct URL. The legacy `-f` option remains an alias for `--latest`.
 
-the artifact updater targets `deitzu/ServerCore` and only accepts active `ServerCore-dll` artifacts built from the `main` branch. update the repository constants in `ServerCore/Updater/UpdateModule.cs` if the repository is moved or renamed.
+`/sc autoupdate on` enables background checks every 30 minutes; use `/sc autoupdate off` to disable them. Background updates use the GitHub Actions artifact API and require a PAT with Actions read access. The PAT is attached only to those background requests. The updater targets `deitzu/ServerCore` and only accepts active `ServerCore-dll` artifacts built from the `main` branch. The main-branch CI workflow also publishes a public release asset named `ServerCore-dll.zip` for manual updates. Update the repository constants in `ServerCore/Updater/UpdateModule.cs` if the repository is moved or renamed.
 
 ## archived standalone projects
 

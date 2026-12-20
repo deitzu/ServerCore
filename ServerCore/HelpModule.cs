@@ -56,15 +56,15 @@ namespace ServerCore
             args.Player.SendInfoMessage("  /eco <give|take|set|reload> <player> [amount] - Manage economy.");
             args.Player.SendInfoMessage("  /egroup <addcommand|delcommand|listcommand> <group> [cmd] - Manage groups.");
             args.Player.SendInfoMessage("  /shop <add|del|setprice|setname|setgroup|list|clear> - Shop editor.");
-            args.Player.SendInfoMessage("  /sc autoupdate <on|off> - Toggle background updates.");
-            args.Player.SendInfoMessage("  /scupdate <url|--latest|-f> - Update plugin.");
-            args.Player.SendInfoMessage("  /settoken <token> - Encrypt GitHub PAT.");
+            args.Player.SendInfoMessage("  /sc autoupdate <on|off> - Toggle background updates (requires a GitHub PAT).");
+            args.Player.SendInfoMessage("  /scupdate <url|--latest> - Download a URL or the latest public release (no GitHub PAT needed).");
+            args.Player.SendInfoMessage("  /settoken <token> - Set the GitHub PAT for background auto-updates only.");
             args.Player.SendInfoMessage("  /setdiscordtoken <token> - Encrypt Discord token.");
             args.Player.SendInfoMessage("  /link - Link your account to Discord.");
             
             args.Player.SendInfoMessage("Operations:");
             args.Player.SendInfoMessage("  /sc run <cmd1; cmd2> - Run multiple commands.");
-            args.Player.SendInfoMessage("  /sc tasks - List scheduled tasks status.");
+            args.Player.SendInfoMessage("  /tasks - List scheduled tasks status.");
             args.Player.SendInfoMessage("  /send <r,g,b> <msg> - Raw colored broadcast.");
 
             args.Player.SendInfoMessage("Permissions:");
