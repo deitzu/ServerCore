@@ -27,33 +27,28 @@ namespace ServerCore.Updater
                 "update",
                 Permission,
                 "/sc update <download|token|auto> ...",
-                ShowHelpRoute);
+                ShowHelpRoute,
+                helpText: "Manage manual downloads, background updates, and updater credentials.",
+                isHelpGroup: true);
 
             router.Register(
                 "update download",
                 Permission,
                 "/sc update download <url|--latest>",
-                DownloadRoute);
+                DownloadRoute,
+                helpText: "Stage a DLL/ZIP from a URL or download the latest public release.");
 
             router.Register(
                 "update token",
                 Permission,
                 "/sc update token <github_pat>",
-                SetTokenRoute);
+                SetTokenRoute,
+                helpText: "Save the GitHub PAT used for background Actions-artifact updates.");
         }
 
         private static void ShowHelpRoute(TSPlayer player, IReadOnlyList<string> arguments)
         {
-            ScChat.SendHeader(player, "Updater");
-            player.SendInfoMessage(ScChat.Command("/sc update download <url|--latest>", "Stage a URL package or public GitHub release."));
-            player.SendInfoMessage(ScChat.Command("/sc update token <github_pat>", "Set the token used for Actions-artifact updates."));
-            player.SendInfoMessage(ScChat.Command("/sc update auto <on|off>", "Toggle background update checks."));
-
-            if (arguments.Count > 0 &&
-                !arguments[0].Equals("help", StringComparison.OrdinalIgnoreCase))
-            {
-                ScChat.SendError(player, $"Unknown updater action '{arguments[0]}'.");
-            }
+            HelpModule.ShowUnknownAction(player, new[] { "update" }, arguments, "updater");
         }
 
         private static void DownloadRoute(TSPlayer player, IReadOnlyList<string> arguments) =>

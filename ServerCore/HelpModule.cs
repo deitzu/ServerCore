@@ -12,19 +12,17 @@ namespace ServerCore
                 "",
                 "servercore.help",
                 "/sc help",
-                ShowHelp);
-
-            router.Register(
-                "help",
-                "servercore.help",
-                "/sc help",
-                ShowHelp);
+                ShowHelp,
+                helpText: "Show the ServerCore command list.",
+                isHelpGroup: true);
 
             router.Register(
                 "update auto",
                 "servercore.help",
                 "/sc update auto <on|off>",
                 HandleAutoUpdateRoute,
+                helpText: "Enable or disable automatic background update checks. Requires servercore.admin.",
+                additionalPermission: "servercore.admin",
                 aliases: new[] { "update autoupdate", "autoupdate" });
         }
 
@@ -36,68 +34,130 @@ namespace ServerCore
             // Legacy token commands also keep their own DoLog=false registrations.
             Commands.ChatCommands.Add(new Command(Router.Dispatch, "servercore", "sc")
             {
-                HelpText = "Shows the ServerCore command list.",
+                HelpText = "ServerCore help. Use /sc help or /sc <module> help.",
                 DoLog = false
             });
         }
 
-        private static void ShowHelp(TSPlayer player, IReadOnlyList<string> arguments)
+        private static void ShowHelp(TSPlayer player, IReadOnlyList<string> arguments) =>
+            ShowContextHelp(player, Array.Empty<string>());
+
+        internal static void ShowContextHelp(TSPlayer player, IReadOnlyList<string> prefix)
         {
-            ScChat.SendHeader(player, "Command Help");
+            IReadOnlyList<ScCommandRouter.RouteHelp> entries =
+                Router.GetHelpEntries(prefix, player.HasPermission);
 
-            player.SendInfoMessage(ScChat.Section("Economy & Shop"));
-            SendCommand(player, "/sc eco bal [player]", "View a balance. Aliases: /bal, /balance, /money.");
-            SendCommand(player, "/sc eco pay <player> <amount>", "Transfer funds. Alias: /pay.");
-            SendCommand(player, "/sc eco lb [limit]", "View the wealth leaderboard. Aliases: /lb, /leaderboard.");
-            SendCommand(player, "/sc shop list", "List available ranks. Aliases: /sc shop, /shop, /ranks.");
-            SendCommand(player, "/sc shop info <rank>", "View rank details. Legacy: /shop info <rank>.");
-            SendCommand(player, "/sc shop buy <rank>", "Purchase a rank. Legacy: /buyrank <rank>.");
+            string title = prefix.Count == 0
+                ? "Command Help"
+                : $"{GetContextTitle(prefix)} Help";
 
-            player.SendInfoMessage(ScChat.Section("Administration"));
-            SendCommand(player, "/sc eco admin <give|take|set|reload> ...", "Manage player balances. Alias: /eco.");
-            SendCommand(player, "/sc shop admin <action> ...", "Manage shop entries. Legacy: /shop admin subcommands.");
-            SendCommand(player, "/sc groups <grant|revoke|list> ...", "Manage group command permissions. Legacy: /egroup.");
-            SendCommand(player, "/sc update auto <on|off>", "Toggle background updates. Aliases: /sc update autoupdate, /sc autoupdate.");
-            SendCommand(player, "/sc update download <url|--latest>", "Stage a URL package or public release. Legacy: /scupdate, /supdate.");
-            SendCommand(player, "/sc update token <github_pat>", "Set the PAT for Actions-artifact updates. Legacy: /settoken.");
-            SendCommand(player, "/sc discord status", "View Discord gateway and command status.");
-            SendCommand(player, "/sc discord link", "Generate a private account-link code. Legacy: /link.");
-            SendCommand(player, "/sc discord token <token>", "Set the Discord bot token. Legacy: /setdiscordtoken.");
+            ScChat.SendHeader(player, title);
 
-            player.SendInfoMessage(ScChat.Section("Operations"));
-            SendCommand(player, "/sc ops run <cmd1; cmd2>", "Queue multiple commands. Legacy: /run.");
-            SendCommand(player, "/sc ops tasks", "List scheduled task status. Legacy: /tasks.");
-            SendCommand(player, "/sc ops bc <r,g,b> <message>", "Broadcast a message with the given color. Legacy: /send.");
-
-            player.SendInfoMessage(ScChat.Section("Permissions"));
-            SendCommand(player, "/sc perms find <command>", "Look up command permissions. Legacy: /findperm <command>.");
-            SendCommand(player, "/sc perms list", "List commands grouped by permission. Legacy: /findperm permlist.");
-
-            if (player.HasPermission("ecoshop.admin.manage"))
+            if (entries.Count == 0)
             {
-                player.SendInfoMessage(ScChat.Section("Moderation"));
-                SendCommand(player, "/sc mod ban <query>", "Search ban identifiers and reasons. Legacy: /bansearch.");
-                SendCommand(player, "/sc mod uuid <player>", "Find accounts sharing a UUID. Legacy: /uuidmatch.");
-                SendCommand(player, "/sc mod ip <player>", "Find accounts sharing an IP. Legacy: /ipmatch.");
+                ScChat.SendWarning(player, "No commands are available in this section.");
+                return;
             }
+
+            if (prefix.Count == 0)
+            {
+                foreach (var section in entries
+                    .GroupBy(entry => GetSectionTitle(entry.Path))
+                    .OrderBy(group => GetSectionOrder(group.Key)))
+                {
+                    player.SendInfoMessage(ScChat.Section(section.Key));
+
+                    foreach (var entry in section)
+                        player.SendInfoMessage(ScChat.Command(entry.Usage, entry.Description));
+                }
+
+                player.SendInfoMessage(ScChat.Field("More", "Use /sc <module> help for module-specific commands."));
+                return;
+            }
+
+            foreach (var entry in entries)
+                player.SendInfoMessage(ScChat.Command(entry.Usage, entry.Description));
+
+            player.SendInfoMessage(ScChat.Field("All commands", "/sc help"));
         }
 
-        private static void SendCommand(TSPlayer player, string syntax, string description)
+        internal static void ShowUnknownAction(
+            TSPlayer player,
+            IReadOnlyList<string> prefix,
+            IReadOnlyList<string> arguments,
+            string label)
         {
-            player.SendInfoMessage(ScChat.Command(syntax, description));
+            if (prefix.Count > 1)
+            {
+                string moduleHelp = $"/sc {prefix[0]} help";
+                if (arguments.Count == 0)
+                    ScChat.SendError(player, $"Use {moduleHelp} to view the available commands.");
+                else
+                    ScChat.SendError(player, $"Unknown {label} action '{arguments[0]}'. Use {moduleHelp}.");
+                return;
+            }
+
+            ShowContextHelp(player, prefix);
+
+            if (arguments.Count > 0)
+                ScChat.SendError(player, $"Unknown {label} action '{arguments[0]}'.");
         }
+
+        private static string GetContextTitle(IReadOnlyList<string> prefix)
+        {
+            string module = prefix[0].ToLowerInvariant();
+
+            return module switch
+            {
+                "eco" or "economy" => "Economy",
+                "shop" => "Rank Shop",
+                "groups" => "Group Permissions",
+                "perms" or "permissions" => "Permission Lookup",
+                "ops" or "operations" => "Server Operations",
+                "mod" or "moderation" => "Moderation Tools",
+                "discord" => "Discord",
+                "update" or "autoupdate" => "Updater",
+                _ => module
+            };
+        }
+
+        private static string GetSectionTitle(string path)
+        {
+            string module = path.Split(' ', 2)[0].ToLowerInvariant();
+
+            return module switch
+            {
+                "eco" => "Economy",
+                "shop" => "Rank Shop",
+                "groups" => "Group Permissions",
+                "perms" or "permissions" => "Permissions",
+                "ops" or "operations" => "Operations",
+                "mod" or "moderation" => "Moderation",
+                "discord" => "Discord",
+                "update" => "Updater",
+                _ => "General"
+            };
+        }
+
+        private static int GetSectionOrder(string title) =>
+            title switch
+            {
+                "Economy" => 0,
+                "Rank Shop" => 1,
+                "Group Permissions" => 2,
+                "Permissions" => 3,
+                "Operations" => 4,
+                "Moderation" => 5,
+                "Discord" => 6,
+                "Updater" => 7,
+                _ => 8
+            };
 
         private static void HandleAutoUpdateRoute(TSPlayer player, IReadOnlyList<string> arguments)
         {
             if (arguments.Count != 1)
             {
                 ScChat.SendError(player, "Syntax: /sc update auto <on|off>");
-                return;
-            }
-
-            if (!player.HasPermission("servercore.admin"))
-            {
-                ScChat.SendError(player, "You do not have permission to manage automatic updates.");
                 return;
             }
 

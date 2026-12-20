@@ -21,6 +21,8 @@ namespace ServerCore.Tests
             Assert.NotNull(info);
             Assert.NotNull(buy);
             Assert.Equal("shop list", list.Path);
+            Assert.Equal("shop list", shopAlias.CanonicalPath);
+            Assert.False(shopAlias.IsHelpGroup);
             Assert.Equal("ecoshop.user.shop", list.Permission);
             Assert.Equal("ecoshop.user.shop", shopAlias.Permission);
             Assert.Equal("ecoshop.user.shop", info.Permission);
@@ -52,8 +54,11 @@ namespace ServerCore.Tests
             Assert.NotNull(group);
             Assert.NotNull(clear);
 
-            foreach (var route in new[] { list, add, remove, price, rename, group, clear })
+            foreach (var route in new[] { list!, add!, remove!, price!, rename!, group!, clear! })
+            {
                 Assert.Equal("ecoshop.admin.manage", route.Permission);
+                Assert.Equal("ecoshop.user.shop", route.AdditionalPermission);
+            }
 
             Assert.Equal("shop admin list", list.Path);
             Assert.Equal("shop admin add", add.Path);
@@ -91,6 +96,10 @@ namespace ServerCore.Tests
             Assert.Equal("ecoshop.admin.manage", renameAlias.Permission);
             Assert.Equal("ecoshop.admin.manage", groupAlias.Permission);
             Assert.Equal("ecoshop.admin.manage", removeAlias.Permission);
+            Assert.Equal("ecoshop.user.shop", priceAlias.AdditionalPermission);
+            Assert.Equal("ecoshop.user.shop", renameAlias.AdditionalPermission);
+            Assert.Equal("ecoshop.user.shop", groupAlias.AdditionalPermission);
+            Assert.Equal("ecoshop.user.shop", removeAlias.AdditionalPermission);
             Assert.Same(priceAlias.Handler, compactPriceAlias.Handler);
             Assert.Same(renameAlias.Handler, compactRenameAlias.Handler);
             Assert.Same(groupAlias.Handler, compactGroupAlias.Handler);

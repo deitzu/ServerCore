@@ -34,15 +34,19 @@ namespace ServerCore.Tests
             var router = new ScCommandRouter();
             OperationCommands.RegisterCommandRoutes(router);
 
+            Assert.True(router.TryResolve(new[] { "operations" }, out var operationsRoot));
             Assert.True(router.TryResolve(new[] { "operations", "run", "save" }, out var runAlias));
             Assert.True(router.TryResolve(new[] { "operations", "tasks" }, out var tasksAlias));
             Assert.True(router.TryResolve(new[] { "operations", "broadcast", "255,255,255", "Hello" }, out var broadcastAlias));
             Assert.True(router.TryResolve(new[] { "operations", "bc", "255,255,255", "Hello" }, out var shortBroadcastAlias));
 
+            Assert.NotNull(operationsRoot);
             Assert.NotNull(runAlias);
             Assert.NotNull(tasksAlias);
             Assert.NotNull(broadcastAlias);
             Assert.NotNull(shortBroadcastAlias);
+            Assert.Equal("ops", operationsRoot.CanonicalPath);
+            Assert.True(operationsRoot.IsHelpGroup);
             Assert.Equal("ecoshop.admin.manage", runAlias.Permission);
             Assert.Equal("ecoshop.admin.manage", tasksAlias.Permission);
             Assert.Equal("ecoshop.admin.manage", broadcastAlias.Permission);

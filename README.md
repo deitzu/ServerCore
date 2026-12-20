@@ -48,7 +48,7 @@ a match is only an indicator that accounts share an identifier. it does not prov
 
 ## commands
 
-Commands under `/sc` are the canonical interface. `/sc` with no arguments and `/sc help` show the command list; `/servercore` is an alias for the same entry point. Existing standalone commands remain available as compatibility shortcuts.
+Commands under `/sc` are the canonical interface. `/sc` with no arguments and `/sc help` show the permission-filtered command list. `/servercore` is an alias for the same entry point. Use `/sc <module> help` to list a module's commands, for example `/sc mod help` or `/sc shop help`. Help is available at the root or module level only; nested command paths do not have separate help subcommands. `/sc shop` remains the shortcut for listing public ranks, so use `/sc shop help` for shop help. Existing standalone commands remain available as compatibility shortcuts.
 
 ### player commands
 
@@ -65,7 +65,7 @@ Longer canonical spellings `/sc economy balance`, `/sc economy pay`, `/sc econom
 
 ### economy and shop administration
 
-Economy administration requires `ecoshop.admin.manage`:
+Economy administration requires `ecoshop.admin.manage`. Use `/sc eco help` to see the economy commands:
 
 | canonical command | legacy shortcut |
 |---|---|
@@ -74,7 +74,7 @@ Economy administration requires `ecoshop.admin.manage`:
 | `/sc eco admin set <player> <amount>` | `/eco set <player> <amount>` |
 | `/sc eco admin reload` | `/eco reload` |
 
-Shop administration uses `/sc shop admin <action> ...`. It preserves the legacy effective permission pair: `ecoshop.admin.manage` and `ecoshop.user.shop`.
+Shop administration uses `/sc shop admin <action> ...`. Use `/sc shop help` to see public and administrative shop commands. It preserves the legacy effective permission pair: `ecoshop.admin.manage` and `ecoshop.user.shop`.
 
 | canonical command | legacy shortcut |
 |---|---|
@@ -111,7 +111,7 @@ Shop administration uses `/sc shop admin <action> ...`. It preserves the legacy 
 | `/sc mod uuid <player>` | `/uuidmatch <player>`; `/sc moderation uuid-match` |
 | `/sc mod ip <player>` | `/ipmatch <player>`; `/sc moderation ip-match` |
 
-`/sc mod` and `/sc moderation` show moderation help. `/sc ops` and `/sc operations` show operations help.
+`/sc mod help` and `/sc moderation help` show moderation help. `/sc ops help` and `/sc operations help` show operations help. The same module-level pattern applies to `/sc eco help`, `/sc groups help`, and `/sc perms help`.
 
 ### Discord and updater
 
@@ -124,7 +124,7 @@ Shop administration uses `/sc shop admin <action> ...`. It preserves the legacy 
 | `/sc update auto <on|off>` | `servercore.help` plus `servercore.admin` | `/sc update autoupdate`, `/sc autoupdate` |
 | `/sc update token <github_pat>` | `servercore.admin` | `/settoken <token>` |
 
-`/sc discord` and `/sc update` show their module help. The public release path (`download --latest`) does not require a PAT; the background Actions-artifact updater uses the saved GitHub PAT.
+`/sc discord help` and `/sc update help` show their module help. Help is provided at the root or module level only, not on individual command routes. The public release path (`download --latest`) does not require a PAT; the background Actions-artifact updater uses the saved GitHub PAT.
 
 **Command logging:** the shared `/sc` entry point has `DoLog = false` so token arguments are not written to TShock command logs. This also means every canonical `/sc` command is omitted from those logs, not only the token commands. The legacy `/setdiscordtoken` and `/settoken` commands also have logging disabled.
 

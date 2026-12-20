@@ -37,6 +37,46 @@ namespace ServerCore.Tests
             AssertResolved(router, new[] { "update", "auto" }, "update auto");
         }
 
+
+        [Fact]
+        public void ContextualHelp_UsesRegisteredLeafRoutesAtModuleLevel()
+        {
+            var router = new ScCommandRouter();
+
+            EcoShopModule.RegisterCommandRoutes(router);
+            FindPermsModule.RegisterCommandRoutes(router);
+            EasyGroupModule.RegisterCommandRoutes(router);
+            OperationCommands.RegisterCommandRoutes(router);
+            BanCommands.RegisterCommandRoutes(router);
+            DiscordModule.RegisterCommandRoutes(router);
+            UpdateModule.RegisterCommandRoutes(router);
+            HelpModule.RegisterCommandRoutes(router);
+
+            var rootPaths = router.GetHelpEntries(Array.Empty<string>(), _ => true)
+                .Select(entry => entry.Path)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var shopPaths = router.GetHelpEntries(new[] { "shop" }, _ => true)
+                .Select(entry => entry.Path)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var economyPaths = router.GetHelpEntries(new[] { "eco" }, _ => true)
+                .Select(entry => entry.Path)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var nestedShopHelp = router.GetHelpEntries(new[] { "shop", "admin" }, _ => true);
+            var nestedEconomyHelp = router.GetHelpEntries(new[] { "eco", "admin", "give" }, _ => true);
+
+            Assert.Contains("eco bal", rootPaths);
+            Assert.Contains("shop admin price", rootPaths);
+            Assert.Contains("discord link", rootPaths);
+            Assert.DoesNotContain("eco", rootPaths);
+            Assert.DoesNotContain("shop admin", rootPaths);
+            Assert.Contains("shop admin rename", shopPaths);
+            Assert.Contains("shop list", shopPaths);
+            Assert.Contains("eco admin give", economyPaths);
+            Assert.Contains("eco bal", economyPaths);
+            Assert.Empty(nestedShopHelp);
+            Assert.Empty(nestedEconomyHelp);
+        }
+
         private static void AssertResolved(
             ScCommandRouter router,
             IReadOnlyList<string> parameters,

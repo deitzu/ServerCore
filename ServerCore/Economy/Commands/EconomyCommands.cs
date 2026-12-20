@@ -10,16 +10,6 @@ namespace ServerCore.Economy.Commands
 
         internal static void Balance(TSPlayer player, IReadOnlyList<string> parameters)
         {
-            if (parameters.Count > 0 &&
-                parameters[0].Equals("help", StringComparison.OrdinalIgnoreCase))
-            {
-                ScChat.SendHeader(player, "Economy Help");
-                player.SendInfoMessage(ScChat.Command("/sc eco bal [player]", "Check your balance or another player's."));
-                player.SendInfoMessage(ScChat.Command("/sc eco pay <player> <amount>", "Transfer funds."));
-                player.SendInfoMessage(ScChat.Command("/sc eco lb [limit]", "View the highest balances."));
-                return;
-            }
-
             if (parameters.Count == 0)
             {
                 if (player.Account == null)
@@ -158,11 +148,7 @@ namespace ServerCore.Economy.Commands
 
             if (subCommand == "help")
             {
-                ScChat.SendHeader(player, "Economy Administration");
-                player.SendInfoMessage(ScChat.Command("/sc eco admin give <player> <amount>", "Add funds to a player's balance."));
-                player.SendInfoMessage(ScChat.Command("/sc eco admin take <player> <amount>", "Remove funds from a player's balance."));
-                player.SendInfoMessage(ScChat.Command("/sc eco admin set <player> <amount>", "Set a player's balance."));
-                player.SendInfoMessage(ScChat.Command("/sc eco admin reload", "Reload the economy configuration."));
+                HelpModule.ShowContextHelp(player, new[] { "eco" });
                 return;
             }
 

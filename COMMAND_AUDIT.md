@@ -1,6 +1,6 @@
 # ServerCore Command Audit
 
-> Status: command infrastructure and all command modules are implemented locally on `refactor/command-system`. README and developer documentation are aligned with the canonical routes. Static route-path review found 79 unique canonical/alias paths with no duplicate registration. Build/test and live-server validation remain pending because this Cloud Shell has no .NET SDK.
+> Status: command infrastructure and all command modules are implemented locally on `refactor/command-system`. Root and module-level help are generated from route metadata with permission-aware command visibility; nested help subcommands are intentionally unsupported. README and developer documentation are aligned with the canonical routes. Static route-path review found 79 unique canonical/alias paths with no duplicate registration. Build/test and live-server validation remain pending because this Cloud Shell has no .NET SDK.
 
 ## Scope
 
@@ -88,9 +88,9 @@ The canonical route and its shortcut must enforce the same permission requiremen
 | General help | `servercore.help` |
 | Discord link | `servercore.user` |
 | Discord token | `servercore.admin`; command logging is disabled |
-| Discord status | `servercore.help` at the root and an additional `servercore.admin` check |
+| Discord status | `servercore.help` plus `servercore.admin` as an additional route permission; the handler retains a defensive admin check |
 | Updater download / GitHub token | `servercore.admin`; token command logging is disabled |
-| Auto-update toggle | `servercore.help` at the root and an additional `servercore.admin` check |
+| Auto-update toggle | `servercore.help` plus `servercore.admin` as an additional route permission |
 | Economy player commands | `ecoshop.user.balance` or `ecoshop.user.pay` |
 | Shop player commands | `ecoshop.user.shop` or `ecoshop.user.buy` |
 | Shop administration | `ecoshop.admin.manage` and `ecoshop.user.shop` (the legacy `/shop` entry point requires both) |
@@ -129,10 +129,13 @@ Rules:
 
 ### General help and Discord status
 
-- Implemented: `/sc help` now uses themed headings and separates command syntax from descriptions.
+- Implemented: `/sc help` now builds a permission-filtered list from route metadata, groups canonical leaf commands by module, and separates command syntax from descriptions.
+- Implemented: contextual help is available with `/sc <module> help` (for example `/sc mod help` or `/sc shop help`). Help entries reuse route usage/descriptions, hide aliases and parent fallbacks, and respect both primary and additional route permissions.
+- Help is intentionally limited to the root and one module level. Nested paths such as `/sc shop admin help` and `/sc eco admin give help` are not treated as help commands. Root module groups may show their module list without arguments; nested admin groups return usage guidance.
+- Overloaded shortcuts such as `/sc shop` continue to list public ranks; use `/sc shop help` for the module help page.
 - Implemented: `/sc discord status` now groups gateway and recent-activity diagnostics, with semantic colors for connection, readiness, and unavailable latency.
 - Implemented: auto-update uses the shorter canonical route `/sc update auto <on|off>`; the previous `/sc update autoupdate` spelling and `/sc autoupdate` remain compatibility aliases.
-- Permission is now checked after route resolution rather than on the shared `/sc` entry point. Help and the fallback route require `servercore.help`; Discord status and auto-update also retain their additional `servercore.admin` checks in their handlers. This allows future routes to use their own module permissions without inheriting the help permission.
+- Permission is now checked after route resolution rather than on the shared `/sc` entry point. Help and the fallback route require `servercore.help`; Discord status and auto-update preserve their additional `servercore.admin` requirement through route metadata; Discord status also retains a defensive check in its handler. This allows future routes to use their own module permissions without inheriting the help permission.
 
 ### Economy
 
@@ -201,7 +204,7 @@ Work in small, independently testable steps. Do not mass-rename every command or
 ### Final audit
 
 - README now documents the canonical `/sc` routes, permissions, legacy shortcuts, Discord output format, and updater flows. `DEVELOPER.md` documents router registration, route permission checks, credential logging behavior, Discord output capture/formatting, threading, and validation commands.
-- Added an integration-level route registration test that registers every module into one router and checks representative routes. This is intended to catch route collisions across module boundaries when the test suite runs.
+- Added an integration-level route registration test that registers every module into one router and checks representative routes. Added router tests for root/module help generation, rejection of nested help contexts, canonical alias mapping, and secondary permission filtering. These tests are intended to catch route collisions and help-registry regressions when the test suite runs.
 - Static source scan found 79 normalized route paths (canonical paths plus aliases), all unique. `git diff --check` is run on the final documentation/code changes.
 - No new standalone TShock command names were introduced beyond the shared `/sc` entry point and its `/servercore` alias; existing legacy registrations remain. Static scan found 25 standalone TShock command names/aliases in ServerCore with no internal duplicates. A live collision check against commands supplied by other installed plugins still requires the actual TShock server registry.
 - Automated tests/build and the GitHub Actions workflow have not been run for this local branch: the Cloud Shell environment has no .NET SDK, and the branch has not been pushed or opened as a pull request. Permission behavior has source/test coverage but has not been re-verified on a running server.

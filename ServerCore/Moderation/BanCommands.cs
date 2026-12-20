@@ -17,6 +17,8 @@ namespace ServerCore.Moderation
                 Permission,
                 "/sc mod <ban|uuid|ip> ...",
                 ShowHelpRoute,
+                helpText: "Look up ban records and matching player accounts.",
+                isHelpGroup: true,
                 aliases: new[] { "moderation" });
 
             router.Register(
@@ -24,6 +26,7 @@ namespace ServerCore.Moderation
                 Permission,
                 "/sc mod ban <query>",
                 BanSearchRoute,
+                helpText: "Search ban identifiers and reasons. Legacy: /bansearch.",
                 aliases: new[] { "moderation ban-search" });
 
             router.Register(
@@ -31,6 +34,7 @@ namespace ServerCore.Moderation
                 Permission,
                 "/sc mod uuid <player>",
                 UuidMatchRoute,
+                helpText: "Find accounts sharing a player's UUID. Legacy: /uuidmatch.",
                 aliases: new[] { "moderation uuid-match" });
 
             router.Register(
@@ -38,6 +42,7 @@ namespace ServerCore.Moderation
                 Permission,
                 "/sc mod ip <player>",
                 IpMatchRoute,
+                helpText: "Find accounts sharing a player's IP address. Legacy: /ipmatch.",
                 aliases: new[] { "moderation ip-match" });
         }
 
@@ -61,17 +66,7 @@ namespace ServerCore.Moderation
 
         private static void ShowHelpRoute(TSPlayer player, IReadOnlyList<string> arguments)
         {
-            ScChat.SendHeader(player, "Moderation Tools");
-            player.SendInfoMessage(ScChat.Command("/sc mod ban <query>", "Search ban identifiers and reasons."));
-            player.SendInfoMessage(ScChat.Command("/sc mod uuid <player>", "Find accounts sharing a UUID."));
-            player.SendInfoMessage(ScChat.Command("/sc mod ip <player>", "Find accounts sharing an IP."));
-            player.SendInfoMessage(ScChat.Field("Legacy", "/bansearch, /uuidmatch, /ipmatch"));
-
-            if (arguments.Count > 0 &&
-                !arguments[0].Equals("help", StringComparison.OrdinalIgnoreCase))
-            {
-                ScChat.SendError(player, $"Unknown moderation action '{arguments[0]}'.");
-            }
+            HelpModule.ShowUnknownAction(player, new[] { "mod" }, arguments, "moderation");
         }
 
         private static void BanSearch(TSPlayer player, IReadOnlyList<string> parameters)

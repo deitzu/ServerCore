@@ -24,18 +24,22 @@ namespace ServerCore.Permissions
                 Permission,
                 "/sc perms <find|list> ...",
                 ShowHelpRoute,
+                helpText: "Inspect TShock command permission requirements.",
+                isHelpGroup: true,
                 aliases: new[] { "permissions" });
             router.Register(
                 "perms find",
                 Permission,
                 "/sc perms find <command>",
                 FindPermissionRoute,
+                helpText: "Show the permissions required by a registered command. Legacy: /findperm.",
                 aliases: new[] { "permissions find" });
             router.Register(
                 "perms list",
                 Permission,
                 "/sc perms list",
                 ShowPermListRoute,
+                helpText: "List registered commands grouped by permission.",
                 aliases: new[] { "permissions list" });
         }
 
@@ -65,12 +69,7 @@ namespace ServerCore.Permissions
 
         private static void ShowHelpRoute(TSPlayer player, IReadOnlyList<string> arguments)
         {
-            ShowHelp(player);
-            if (arguments.Count > 0 &&
-                !arguments[0].Equals("help", StringComparison.OrdinalIgnoreCase))
-            {
-                ScChat.SendError(player, $"Unknown permissions action '{arguments[0]}'.");
-            }
+            HelpModule.ShowUnknownAction(player, new[] { "perms" }, arguments, "permissions");
         }
 
         private static void FindPermissionRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
@@ -87,13 +86,8 @@ namespace ServerCore.Permissions
             ShowPermList(player);
         }
 
-        private static void ShowHelp(TSPlayer player)
-        {
-            ScChat.SendHeader(player, "Permission Lookup");
-            player.SendInfoMessage(ScChat.Command("/sc perms find <command>", "Show the permissions required by a command."));
-            player.SendInfoMessage(ScChat.Command("/sc perms list", "List commands grouped by permission."));
-            player.SendInfoMessage(ScChat.Field("Legacy", "/findperm <command> and /findperm permlist"));
-        }
+        private static void ShowHelp(TSPlayer player) =>
+            HelpModule.ShowContextHelp(player, new[] { "perms" });
 
         private static void FindPermission(TSPlayer player, IReadOnlyList<string> arguments)
         {

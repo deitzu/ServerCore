@@ -23,24 +23,29 @@ namespace ServerCore.Groups
                 "groups",
                 Permission,
                 "/sc groups <grant|revoke|list> ...",
-                ShowHelpRoute);
+                ShowHelpRoute,
+                helpText: "Manage the command permissions assigned to TShock groups.",
+                isHelpGroup: true);
             router.Register(
                 "groups grant",
                 Permission,
                 "/sc groups grant <group> <command>",
                 GrantRoute,
+                helpText: "Grant a group the permissions required by a command. Legacy: /egroup addcommand.",
                 aliases: new[] { "groups addcommand" });
             router.Register(
                 "groups revoke",
                 Permission,
                 "/sc groups revoke <group> <command>",
                 RevokeRoute,
+                helpText: "Remove command permissions from a group. Legacy: /egroup delcommand.",
                 aliases: new[] { "groups delcommand" });
             router.Register(
                 "groups list",
                 Permission,
                 "/sc groups list <group>",
                 ListRoute,
+                helpText: "List commands accessible to a group. Legacy: /egroup listcommand.",
                 aliases: new[] { "groups listcommand" });
         }
 
@@ -74,12 +79,7 @@ namespace ServerCore.Groups
 
         private static void ShowHelpRoute(TSPlayer player, IReadOnlyList<string> arguments)
         {
-            ShowHelp(player);
-            if (arguments.Count > 0 &&
-                !arguments[0].Equals("help", StringComparison.OrdinalIgnoreCase))
-            {
-                ScChat.SendError(player, $"Unknown group action '{arguments[0]}'.");
-            }
+            HelpModule.ShowUnknownAction(player, new[] { "groups" }, arguments, "group");
         }
 
         private static void GrantRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
@@ -91,14 +91,8 @@ namespace ServerCore.Groups
         private static void ListRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
             ListGroupCommands(player, arguments);
 
-        private static void ShowHelp(TSPlayer player)
-        {
-            ScChat.SendHeader(player, "Group Permissions");
-            player.SendInfoMessage(ScChat.Command("/sc groups grant <group> <command>", "Grant a group the permissions required by a command."));
-            player.SendInfoMessage(ScChat.Command("/sc groups revoke <group> <command>", "Remove those command permissions from a group."));
-            player.SendInfoMessage(ScChat.Command("/sc groups list <group>", "List commands accessible to a group."));
-            player.SendInfoMessage(ScChat.Field("Legacy", "/egroup addcommand|delcommand|listcommand ..."));
-        }
+        private static void ShowHelp(TSPlayer player) =>
+            HelpModule.ShowContextHelp(player, new[] { "groups" });
 
         private static void GrantCommand(TSPlayer player, IReadOnlyList<string> arguments)
         {

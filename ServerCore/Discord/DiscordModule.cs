@@ -38,39 +38,36 @@ namespace ServerCore.Discord
                 "discord",
                 "servercore.help",
                 "/sc discord <status|link|token> ...",
-                ShowHelpRoute);
+                ShowHelpRoute,
+                helpText: "Manage Discord account linking and integration status.",
+                isHelpGroup: true);
 
             router.Register(
                 "discord status",
                 "servercore.help",
                 "/sc discord status",
-                StatusRoute);
+                StatusRoute,
+                helpText: "View gateway and command diagnostics. Requires servercore.admin.",
+                additionalPermission: "servercore.admin");
 
             router.Register(
                 "discord link",
                 "servercore.user",
                 "/sc discord link",
-                LinkRoute);
+                LinkRoute,
+                helpText: "Generate a private code to link your TShock account. Legacy: /link.");
 
             router.Register(
                 "discord token",
                 "servercore.admin",
                 "/sc discord token <token>",
-                TokenRoute);
+                TokenRoute,
+                helpText: "Save and encrypt the Discord bot token. Legacy: /setdiscordtoken.");
         }
 
         private static void ShowHelpRoute(TSPlayer player, IReadOnlyList<string> arguments)
         {
-            ScChat.SendHeader(player, "Discord");
-            player.SendInfoMessage(ScChat.Command("/sc discord status", "View gateway and command diagnostics."));
-            player.SendInfoMessage(ScChat.Command("/sc discord link", "Generate a private account-link code. Legacy: /link."));
-            player.SendInfoMessage(ScChat.Command("/sc discord token <token>", "Save the bot token. Legacy: /setdiscordtoken."));
-
-            if (arguments.Count > 0 &&
-                !arguments[0].Equals("help", StringComparison.OrdinalIgnoreCase))
-            {
-                ScChat.SendError(player, $"Unknown Discord action '{arguments[0]}'.");
-            }
+            HelpModule.ShowUnknownAction(player, new[] { "discord" }, arguments, "Discord");
         }
 
         private static void StatusRoute(TSPlayer player, IReadOnlyList<string> arguments)

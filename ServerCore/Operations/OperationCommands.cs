@@ -15,24 +15,29 @@ namespace ServerCore.Operations
                 Permission,
                 "/sc ops <run|tasks|bc> ...",
                 ShowHelpRoute,
+                helpText: "Run server commands and inspect scheduled tasks.",
+                isHelpGroup: true,
                 aliases: new[] { "operations" });
             router.Register(
                 "ops run",
                 Permission,
                 "/sc ops run <command1; command2; ...>",
                 MultiRunRoute,
+                helpText: "Queue multiple server commands separated by semicolons. Legacy: /run.",
                 aliases: new[] { "operations run" });
             router.Register(
                 "ops tasks",
                 Permission,
                 "/sc ops tasks",
                 ListTasksRoute,
+                helpText: "Show scheduled task status. Legacy: /tasks.",
                 aliases: new[] { "operations tasks" });
             router.Register(
                 "ops bc",
                 Permission,
                 "/sc ops bc <r,g,b> <message>",
                 SendRoute,
+                helpText: "Broadcast a message using an RGB color. Legacy: /send.",
                 aliases: new[] { "ops broadcast", "operations bc", "operations broadcast" });
         }
 
@@ -59,12 +64,7 @@ namespace ServerCore.Operations
 
         private static void ShowHelpRoute(TSPlayer player, IReadOnlyList<string> arguments)
         {
-            ShowHelp(player);
-            if (arguments.Count > 0 &&
-                !arguments[0].Equals("help", StringComparison.OrdinalIgnoreCase))
-            {
-                ScChat.SendError(player, $"Unknown operations action '{arguments[0]}'.");
-            }
+            HelpModule.ShowUnknownAction(player, new[] { "ops" }, arguments, "operations");
         }
 
         private static void MultiRunRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
@@ -76,14 +76,8 @@ namespace ServerCore.Operations
         private static void SendRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
             Send(player, arguments);
 
-        private static void ShowHelp(TSPlayer player)
-        {
-            ScChat.SendHeader(player, "Server Operations");
-            player.SendInfoMessage(ScChat.Command("/sc ops run <command1; command2; ...>", "Queue multiple server commands."));
-            player.SendInfoMessage(ScChat.Command("/sc ops tasks", "List scheduled task status."));
-            player.SendInfoMessage(ScChat.Command("/sc ops bc <r,g,b> <message>", "Broadcast a message using an RGB color."));
-            player.SendInfoMessage(ScChat.Field("Legacy", "/run, /tasks, /send"));
-        }
+        private static void ShowHelp(TSPlayer player) =>
+            HelpModule.ShowContextHelp(player, new[] { "ops" });
 
         private static void MultiRun(TSPlayer player, IReadOnlyList<string> parameters)
         {

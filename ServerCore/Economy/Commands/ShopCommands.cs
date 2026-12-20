@@ -82,17 +82,7 @@ namespace ServerCore.Economy.Commands
             if (!CanManageShop(player))
                 return;
 
-            ScChat.SendHeader(player, "Shop Administration");
-            player.SendInfoMessage(ScChat.Command("/sc shop admin list", "List configured ranks."));
-            player.SendInfoMessage(ScChat.Command("/sc shop admin add <group> <name> <price>", "Add a rank."));
-            player.SendInfoMessage(ScChat.Command("/sc shop admin remove <group>", "Remove a rank."));
-            player.SendInfoMessage(ScChat.Command("/sc shop admin price <group> <price>", "Change a rank price. Aliases: set-price, setprice."));
-            player.SendInfoMessage(ScChat.Command("/sc shop admin rename <group> <name>", "Change a rank display name. Aliases: set-name, setname."));
-            player.SendInfoMessage(ScChat.Command("/sc shop admin group <old> <new>", "Change the TShock group assigned to a rank. Aliases: set-group, setgroup."));
-            player.SendInfoMessage(ScChat.Command("/sc shop admin clear", "Remove all ranks."));
-            player.SendInfoMessage(ScChat.Command("/shop <add|del|setprice|setname|setgroup|list|clear>", "Legacy shop administration syntax."));
-            if (arguments.Count > 0)
-                ScChat.SendError(player, $"Unknown shop admin action '{arguments[0]}'.");
+            HelpModule.ShowUnknownAction(player, new[] { "shop", "admin" }, arguments, "shop admin");
         }
 
         internal static void AdminListRoute(TSPlayer player, IReadOnlyList<string> arguments)
@@ -119,20 +109,8 @@ namespace ServerCore.Economy.Commands
         internal static void AdminClearRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
             AdminClear(player);
 
-        private static void ShowHelp(TSPlayer player)
-        {
-            ScChat.SendHeader(player, "Shop Help");
-            player.SendInfoMessage(ScChat.Command("/sc shop list", "List ranks. Alias: /sc shop; legacy: /shop, /ranks."));
-            player.SendInfoMessage(ScChat.Command("/sc shop info <rank>", "View rank details. Legacy: /shop info <rank>."));
-            player.SendInfoMessage(ScChat.Command("/sc shop buy <rank>", "Purchase a rank. Legacy: /buyrank <rank>."));
-
-            if (player.HasPermission(AdminPermission) && player.HasPermission(ShopPermission))
-            {
-                player.SendInfoMessage(ScChat.Section("Administration"));
-                player.SendInfoMessage(ScChat.Command("/sc shop admin <action> ...", "Manage shop ranks."));
-                player.SendInfoMessage(ScChat.Command("/shop add|del|setprice|setname|setgroup|clear|list", "Legacy admin syntax."));
-            }
-        }
+        private static void ShowHelp(TSPlayer player) =>
+            HelpModule.ShowContextHelp(player, new[] { "shop" });
 
         private static void ShowPublicShop(TSPlayer player)
         {

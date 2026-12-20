@@ -24,9 +24,11 @@ Active modules live under `ServerCore/`:
 Router behavior:
 
 - Route matching is case-insensitive and prefers the longest matching token path.
-- A route stores its permission, usage string, handler, and any aliases.
-- Aliases resolve to the same handler and permission as their canonical path.
-- The empty route is the `/sc help` fallback for no arguments and unknown root actions.
+- A route stores its permission, usage string, handler, help description, optional additional permission requirement, and any aliases. Parent routes can be marked as help groups.
+- Aliases resolve to the same handler and permission as their canonical path. Contextual help resolves aliases back to canonical paths so alias names do not duplicate the displayed command list.
+- The empty route is the `/sc` and `/sc help` entry point. Root help lists canonical leaf routes and groups them by module.
+- Contextual help is available at one module level only: `/sc <module> help` (for example, `/sc mod help` or `/sc shop help`). Nested paths such as `/sc shop admin help` and `/sc eco admin give help` are not help commands. Top-level help-group routes can also show the module list when invoked without arguments; nested admin groups return usage guidance instead. The overloaded `/sc shop` alias remains a rank-list shortcut.
+- Help entries are generated from route metadata rather than a separate command list. Alias routes are omitted, group fallbacks are suppressed when child commands exist, and entries and command execution are filtered by both the primary and additional permission requirements.
 - Route permissions are checked after resolution. The shared TShock command registration uses the no-permission constructor overload so each route can own its permission requirement.
 - Existing standalone TShock commands remain registered for compatibility; they call the same underlying handlers where the module has been migrated.
 
@@ -63,8 +65,8 @@ Use a fine-grained GitHub token with Actions read access to `deitzu/ServerCore` 
 
 `ServerCore.Tests` covers:
 
-- `ScCommandRouter` path matching, longest-prefix resolution, aliases, duplicate registration, and fallbacks.
-- Canonical module routes, permissions, argument forwarding, aliases, and module help fallbacks.
+- `ScCommandRouter` path matching, longest-prefix resolution, aliases, duplicate registration, fallbacks, and contextual help generation.
+- Canonical module routes, permissions, argument forwarding, alias normalization, additional route permissions, permission-filtered root/module help, and rejection of nested help contexts.
 - Combined registration of every module into one router to detect route collisions across module boundaries.
 - Chat tag formatting, IP parsing, configuration, and Discord status reporting.
 - Discord command output metadata, semantic prefixes, multiline handling, message-size splitting, and code-fence safety.
@@ -84,7 +86,7 @@ The GitHub Actions workflow at `.github/workflows/dotnet-build.yml` runs restore
 - Target .NET 9 and the TShock version declared in `ServerCore.csproj`.
 - Keep changes scoped to the active implementation under `ServerCore/` and its tests.
 - Preserve existing permission nodes and compatibility commands unless a collision is confirmed.
-- Add route tests when adding or changing canonical commands or aliases.
+- Add route tests when adding or changing canonical commands, aliases, help descriptions, contextual help groups, or permission visibility.
 - Use `ScChat` for ServerCore player-facing messages; keep third-party command output unchanged.
 - Avoid blocking asynchronous work on the main server thread.
 - Keep secrets out of logs, output, test fixtures, and committed configuration.

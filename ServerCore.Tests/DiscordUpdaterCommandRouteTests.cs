@@ -39,13 +39,16 @@ namespace ServerCore.Tests
 
             Assert.Equal("servercore.help", discord.Permission);
             Assert.Equal("servercore.help", status.Permission);
+            Assert.Equal("servercore.admin", status.AdditionalPermission);
             Assert.Equal("servercore.user", link.Permission);
             Assert.Equal("servercore.admin", discordToken.Permission);
             Assert.Equal("servercore.admin", updater.Permission);
             Assert.Equal("servercore.admin", download.Permission);
             Assert.Equal("servercore.admin", updateToken.Permission);
             Assert.Equal("servercore.help", autoUpdate.Permission);
+            Assert.Equal("servercore.admin", autoUpdate.AdditionalPermission);
             Assert.Equal("servercore.help", autoUpdateAlias.Permission);
+            Assert.Equal("servercore.admin", autoUpdateAlias.AdditionalPermission);
         }
 
         [Fact]
