@@ -114,7 +114,7 @@ these commands require `ecoshop.admin.manage`.
 
 ### requirements
 
-- TShock 6.1.0
+- TShock 6.2.1 (Terraria 1.4.5.8)
 - .NET 9 runtime on the server
 - .NET 9 SDK to build from source
 
@@ -223,7 +223,7 @@ the staged files are copied into `ServerPlugins/` during the next startup, so th
 
 `/scupdate --latest` checks for a GitHub Actions artifact. `/scupdate -f` forces another download even when the artifact ID matches the one saved in the config. `/sc autoupdate on` enables checks every 30 minutes; use `/sc autoupdate off` to disable them.
 
-the current artifact endpoint is still set to `darynx/ServerCore` in the source. update that value in `ServerCore/Updater/UpdateModule.cs` before using artifact-based updates with this repository.
+the artifact updater targets `deitzu/ServerCore` and only accepts active `ServerCore-dll` artifacts built from the `main` branch. update the repository constants in `ServerCore/Updater/UpdateModule.cs` if the repository is moved or renamed.
 
 ## notes
 
