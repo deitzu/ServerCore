@@ -61,22 +61,28 @@ namespace ServerCore.Tests
             ScCommandRouter.ScCommandHandler handler = (_, _) => { };
 
             router.Register(
-                "update autoupdate",
+                "update auto",
                 "servercore.help",
-                "/sc update autoupdate <on|off>",
+                "/sc update auto <on|off>",
                 handler,
                 "No permission.",
+                "update autoupdate",
                 "autoupdate");
 
-            Assert.True(router.TryResolve(new[] { "update", "autoupdate", "on" }, out var canonical));
-            Assert.True(router.TryResolve(new[] { "autoupdate", "off" }, out var alias));
+            Assert.True(router.TryResolve(new[] { "update", "auto", "on" }, out var canonical));
+            Assert.True(router.TryResolve(new[] { "update", "autoupdate", "off" }, out var longAlias));
+            Assert.True(router.TryResolve(new[] { "autoupdate", "off" }, out var shortAlias));
 
             Assert.NotNull(canonical);
-            Assert.NotNull(alias);
-            Assert.Equal(canonical.Permission, alias.Permission);
-            Assert.Same(canonical.Handler, alias.Handler);
+            Assert.NotNull(longAlias);
+            Assert.NotNull(shortAlias);
+            Assert.Equal(canonical.Permission, longAlias.Permission);
+            Assert.Equal(canonical.Permission, shortAlias.Permission);
+            Assert.Same(canonical.Handler, longAlias.Handler);
+            Assert.Same(canonical.Handler, shortAlias.Handler);
             Assert.Equal(new[] { "on" }, canonical.Arguments);
-            Assert.Equal(new[] { "off" }, alias.Arguments);
+            Assert.Equal(new[] { "off" }, longAlias.Arguments);
+            Assert.Equal(new[] { "off" }, shortAlias.Arguments);
         }
 
         [Fact]

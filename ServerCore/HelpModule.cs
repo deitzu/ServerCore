@@ -28,11 +28,11 @@ namespace ServerCore
                 HandleDiscordRoute);
 
             Router.Register(
-                "update autoupdate",
+                "update auto",
                 "servercore.help",
-                "/sc update autoupdate <on|off>",
+                "/sc update auto <on|off>",
                 HandleAutoUpdateRoute,
-                aliases: new[] { "autoupdate" });
+                aliases: new[] { "update autoupdate", "autoupdate" });
 
             // Use the no-permission overload; the router checks the resolved route's permission.
             Commands.ChatCommands.Add(new Command(Router.Dispatch, "servercore", "sc")
@@ -57,7 +57,7 @@ namespace ServerCore
             SendCommand(player, "/sc eco admin <give|take|set|reload> ...", "Manage player balances. Alias: /eco.");
             SendCommand(player, "/egroup <addcommand|delcommand|listcommand> ...", "Manage group commands.");
             SendCommand(player, "/shop <add|del|setprice|setname|setgroup|list|clear>", "Manage shop entries.");
-            SendCommand(player, "/sc update autoupdate <on|off>", "Toggle background updates. Alias: /sc autoupdate.");
+            SendCommand(player, "/sc update auto <on|off>", "Toggle background updates. Aliases: /sc update autoupdate, /sc autoupdate.");
             SendCommand(player, "/sc discord status", "View Discord gateway and command status.");
             SendCommand(player, "/scupdate|/supdate <url|--latest>", "Stage a public release or URL update.");
             SendCommand(player, "/settoken <token>", "Set the background updater GitHub token.");
@@ -187,7 +187,7 @@ namespace ServerCore
         {
             if (arguments.Count != 1)
             {
-                ScChat.SendError(player, "Syntax: /sc update autoupdate <on|off>");
+                ScChat.SendError(player, "Syntax: /sc update auto <on|off>");
                 return;
             }
 
@@ -212,7 +212,7 @@ namespace ServerCore
             }
             else
             {
-                ScChat.SendError(player, "Syntax: /sc update autoupdate <on|off>");
+                ScChat.SendError(player, "Syntax: /sc update auto <on|off>");
             }
         }
     }

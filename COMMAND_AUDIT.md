@@ -20,9 +20,11 @@ The goals are to:
 - Canonical command format: `/sc <module> <action> [arguments]`.
 - Keep canonical paths compact. Use familiar abbreviations for long module/action names where the meaning stays obvious: `eco`, `bal`, `lb`, `perms`, `ops`, `mod`, `uuid`, `ip`.
 - Prefer short, recognizable action names such as `bal`, `pay`, `lb`, `list`, `info`, `grant`, `revoke`, `status`, and `get`.
+- Remove redundant wording: use `update auto` rather than `update autoupdate`, and `token` rather than `token set`.
+- For compound shop actions, prefer concise context-specific verbs such as `price`, `rename`, and `group` over repetitive `set-*` forms.
 - Do not shorten everything into cryptic letter soup; retain full names when already short or more understandable.
 - Longer spellings remain aliases where they were previously documented or implemented.
-- Keep the nesting to at most three command tokens after the slash.
+- Keep nesting to at most three command tokens after `/sc`.
 - `/sc` and `/servercore` remain the general entry points. `/sc` with no arguments should behave like `/sc help`.
 - Common actions retain concise shortcuts. Existing aliases are compatibility paths, not separate implementations.
 - A shortcut must dispatch to the same underlying handler and permission check as its canonical route.
@@ -46,9 +48,9 @@ The goals are to:
 | Shop admin | `/sc shop admin list` | `/shop list` | `ecoshop.admin.manage` |
 | Shop admin | `/sc shop admin add <group> <name> <price>` | `/shop add` | `ecoshop.admin.manage` |
 | Shop admin | `/sc shop admin remove <group>` | `/shop del` | `ecoshop.admin.manage` |
-| Shop admin | `/sc shop admin set-price <group> <price>` | `/shop setprice` | `ecoshop.admin.manage` |
-| Shop admin | `/sc shop admin set-name <group> <name>` | `/shop setname` | `ecoshop.admin.manage` |
-| Shop admin | `/sc shop admin set-group <old> <new>` | `/shop setgroup` | `ecoshop.admin.manage` |
+| Shop admin | `/sc shop admin price <group> <price>` | `/shop setprice` | `ecoshop.admin.manage` |
+| Shop admin | `/sc shop admin rename <group> <name>` | `/shop setname` | `ecoshop.admin.manage` |
+| Shop admin | `/sc shop admin group <old> <new>` | `/shop setgroup` | `ecoshop.admin.manage` |
 | Shop admin | `/sc shop admin clear` | `/shop clear` | `ecoshop.admin.manage` |
 | Groups | `/sc groups grant <group> <command>` | `/egroup addcommand` | `easygroup.admin` |
 | Groups | `/sc groups revoke <group> <command>` | `/egroup delcommand` | `easygroup.admin` |
@@ -63,10 +65,10 @@ The goals are to:
 | Moderation | `/sc mod ip <player>` | `/sc moderation ip-match`, `/ipmatch` | `ecoshop.admin.manage` |
 | Discord | `/sc discord status` | No current short alias | `servercore.help` + `servercore.admin` |
 | Discord | `/sc discord link` | `/link` | `servercore.user` |
-| Discord admin | `/sc discord token set <token>` | `/setdiscordtoken` | `servercore.admin` |
+| Discord admin | `/sc discord token <token>` | `/setdiscordtoken` | `servercore.admin` |
 | Updates | `/sc update download <url|--latest>` | `/scupdate`, `/supdate` | `servercore.admin` |
-| Updates | `/sc update autoupdate <on|off>` | `/sc autoupdate` (legacy route alias) | `servercore.help` + `servercore.admin` |
-| Updates admin | `/sc update token set <token>` | `/settoken` | `servercore.admin` |
+| Updates | `/sc update auto <on|off>` | `/sc update autoupdate`, `/sc autoupdate` | `servercore.help` + `servercore.admin` |
+| Updates admin | `/sc update token <token>` | `/settoken` | `servercore.admin` |
 
 ### Alias notes
 
@@ -127,7 +129,7 @@ Rules:
 
 - Implemented: `/sc help` now uses themed headings and separates command syntax from descriptions.
 - Implemented: `/sc discord status` now groups gateway and recent-activity diagnostics, with semantic colors for connection, readiness, and unavailable latency.
-- Implemented: auto-update accepts canonical `/sc update autoupdate <on|off>` while retaining `/sc autoupdate` as a compatibility alias.
+- Implemented: auto-update uses the shorter canonical route `/sc update auto <on|off>`; the previous `/sc update autoupdate` spelling and `/sc autoupdate` remain compatibility aliases.
 - Permission is now checked after route resolution rather than on the shared `/sc` entry point. Help and the fallback route require `servercore.help`; Discord status and auto-update also retain their additional `servercore.admin` checks in their handlers. This allows future routes to use their own module permissions without inheriting the help permission.
 
 ### Economy
