@@ -21,7 +21,7 @@ namespace ServerCore.Tests
                 TimeSpan.FromMilliseconds(12),
                 output));
 
-            Assert.StartsWith("> *Davidf* executed `/who` · **12 ms**\n\n```diff\n", result);
+            Assert.StartsWith("> *Davidf* executed: `/who` · **12 ms**\n\n```diff\n", result);
             Assert.Contains("[INFO] Online players: 2", result);
             Assert.Contains("+ [OK] Account linked.", result);
             Assert.Contains("- [ERROR] Permission denied.", result);
