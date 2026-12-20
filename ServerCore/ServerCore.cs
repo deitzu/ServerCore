@@ -114,6 +114,7 @@ namespace ServerCore
                 UpdateModule.Dispose();
                 TaskRunner.Dispose();
                 DiscordModule.Shutdown().Wait();
+                while (_nextTickQueue.TryDequeue(out _)) { }
             }
             base.Dispose(disposing);
         }
