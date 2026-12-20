@@ -56,7 +56,7 @@ namespace ServerCore
             player.SendInfoMessage(ScChat.Section("Administration"));
             SendCommand(player, "/sc eco admin <give|take|set|reload> ...", "Manage player balances. Alias: /eco.");
             SendCommand(player, "/sc shop admin <action> ...", "Manage shop entries. Legacy: /shop <add|del|setprice|setname|setgroup|list|clear>.");
-            SendCommand(player, "/egroup <addcommand|delcommand|listcommand> ...", "Manage group commands.");
+            SendCommand(player, "/sc groups <grant|revoke|list> ...", "Manage group command permissions. Legacy: /egroup addcommand|delcommand|listcommand.");
             SendCommand(player, "/sc update auto <on|off>", "Toggle background updates. Aliases: /sc update autoupdate, /sc autoupdate.");
             SendCommand(player, "/sc discord status", "View Discord gateway and command status.");
             SendCommand(player, "/scupdate|/supdate <url|--latest>", "Stage a public release or URL update.");
@@ -70,8 +70,8 @@ namespace ServerCore
             SendCommand(player, "/send <r,g,b> <message>", "Broadcast a message with the given color.");
 
             player.SendInfoMessage(ScChat.Section("Permissions"));
-            SendCommand(player, "/findperm <command>", "Look up command permissions.");
-            SendCommand(player, "/findperm permlist", "List registered server permissions.");
+            SendCommand(player, "/sc perms find <command>", "Look up command permissions. Legacy: /findperm <command>.");
+            SendCommand(player, "/sc perms list", "List commands grouped by permission. Legacy: /findperm permlist.");
 
             if (player.HasPermission("ecoshop.admin.manage"))
             {

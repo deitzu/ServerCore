@@ -1,6 +1,6 @@
 # ServerCore Command Audit
 
-> Status: command infrastructure, General, Economy, and Shop are implemented locally on `refactor/command-system`. Canonical routes and legacy shortcuts share handlers and preserve effective permission requirements. Build/test validation is pending because this Cloud Shell has no .NET SDK.
+> Status: command infrastructure, General, Economy, Shop, Groups, and Permissions are implemented locally on `refactor/command-system`. Canonical routes and legacy shortcuts share handlers and preserve effective permission requirements. Build/test validation is pending because this Cloud Shell has no .NET SDK.
 
 ## Scope
 
@@ -53,9 +53,9 @@ The goals are to:
 | Shop admin | `/sc shop admin rename <group> <name>` | `/sc shop admin set-name`, `/sc shop admin setname`, `/shop setname` | `ecoshop.admin.manage` + `ecoshop.user.shop` |
 | Shop admin | `/sc shop admin group <old> <new>` | `/sc shop admin set-group`, `/sc shop admin setgroup`, `/shop setgroup` | `ecoshop.admin.manage` + `ecoshop.user.shop` |
 | Shop admin | `/sc shop admin clear` | `/shop clear` | `ecoshop.admin.manage` + `ecoshop.user.shop` |
-| Groups | `/sc groups grant <group> <command>` | `/egroup addcommand` | `easygroup.admin` |
-| Groups | `/sc groups revoke <group> <command>` | `/egroup delcommand` | `easygroup.admin` |
-| Groups | `/sc groups list <group>` | `/egroup listcommand` | `easygroup.admin` |
+| Groups | `/sc groups grant <group> <command>` | `/sc groups addcommand`, `/egroup addcommand` | `easygroup.admin` |
+| Groups | `/sc groups revoke <group> <command>` | `/sc groups delcommand`, `/egroup delcommand` | `easygroup.admin` |
+| Groups | `/sc groups list <group>` | `/sc groups listcommand`, `/egroup listcommand` | `easygroup.admin` |
 | Permissions | `/sc perms find <command>` | `/sc permissions find`, `/findperm <command>` | `findperms.use` |
 | Permissions | `/sc perms list` | `/sc permissions list`, `/findperm permlist` | `findperms.use` |
 | Operations | `/sc ops run <command1; command2>` | `/sc operations run`, `/run` | `ecoshop.admin.manage` |
@@ -77,7 +77,7 @@ The goals are to:
 - Potential new shortcuts such as `/dcstatus` and `/autoupdate` are optional; do not add them without checking the server's registered commands first.
 - The legacy `/shop` name is overloaded: no arguments lists public ranks, `info` shows a rank, and the remaining subcommands are administrative. Canonical routes separate those intents; the legacy command and its `/ranks` alias remain registered.
 - The current `/sc run` help entry is inaccurate: the implementation registers `/run` as a separate command. The canonical route above fixes the documentation mismatch.
-- `/sc` dispatches through the generic router. General, Economy, and Shop routes are migrated locally; the remaining canonical nested routes are proposals until their modules are migrated.
+- `/sc` dispatches through the generic router. General, Economy, Shop, Groups, and Permissions routes are migrated locally; Operations, Moderation, Discord, and updater routes remain to be migrated.
 
 ## Permission and security invariants
 
@@ -152,10 +152,11 @@ Rules:
 
 ### Groups and permissions
 
-- EasyGroup help and invalid-syntax messages use inconsistent names (`addcommand`, `delcommand`) and prose.
-- Group grant/revoke results can identify the group, command, and permission nodes separately.
-- Permission lookup output can distinguish canonical command name, aliases, permission requirement, and description.
-- Permission list can group by permission and keep the existing note about permissions not attached to commands.
+- Implemented: group routes `/sc groups grant|revoke|list` use the existing `easygroup.admin` permission. The old `/egroup` command and nested `addcommand|delcommand|listcommand` names remain available.
+- Implemented: permission lookup routes `/sc perms find|list` use `findperms.use`; longer `/sc permissions ...` routes and legacy `/findperm` remain available.
+- Group grant/revoke results identify the group, command, and permission nodes. The command lookup is case-insensitive.
+- Group and command permission listings distinguish headings, labels, permission sets, commands, aliases, and entries without attached commands.
+- Permission lookup output distinguishes canonical command name, aliases, permission requirement, and description. The grouped permission list retains the API limitation note about permissions not attached to commands.
 
 ### Operations
 
@@ -190,7 +191,7 @@ Work in small, independently testable steps. Do not mass-rename every command or
 2. **General module — implemented locally:** help, Discord status, and auto-update use the router and themed output. The shared command registration uses TShock's no-permission constructor overload; each route owns its permission requirement. Build/test validation is still pending.
 3. **Economy — implemented locally:** compact `eco` routes (`bal`, `pay`, `lb`, `admin`) use shared handlers, themed output, and the existing permission nodes. Longer route spellings remain aliases. Build/test validation is still pending.
 4. **Shop — implemented locally:** public list/info/buy and admin actions use separate canonical routes; legacy `/shop` syntax remains registered. Build/test validation is pending.
-5. **Groups and permissions:** migrate the two utility modules and revise their help output.
+5. **Groups and permissions — implemented locally:** group grant/revoke/list and permission find/list use canonical routes, preserve legacy commands and permission nodes, and use themed output. Build/test validation is pending.
 6. **Operations:** migrate run/tasks/broadcast and correct the queued-vs-executed message semantics.
 7. **Moderation:** migrate ban-search and UUID/IP matching.
 8. **Discord and updater:** migrate link/token/status and update/download/token routes; retain sensitive-command log suppression.
