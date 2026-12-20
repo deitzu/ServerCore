@@ -13,6 +13,7 @@ namespace ServerCore.Updater
         private const string RepositoryOwner = "deitzu";
         private const string RepositoryName = "ServerCore";
         private const string ArtifactName = "ServerCore-dll";
+        private const string ReleaseAssetName = "ServerCore-dll.zip";
         private const string UpdateBranch = "main";
 
         private static System.Timers.Timer? _updateTimer;
@@ -49,12 +50,12 @@ namespace ServerCore.Updater
 
             TShockAPI.Commands.ChatCommands.Add(new Command("servercore.admin", SUpdateCommand, "scupdate", "supdate")
             {
-                HelpText = "Downloads latest ServerCore update. Use /scupdate --latest to fetch from GitHub."
+                HelpText = "Downloads a public GitHub release or a DLL/ZIP from a URL. Use /scupdate --latest for the latest release."
             });
 
             TShockAPI.Commands.ChatCommands.Add(new Command("servercore.admin", SetTokenCommand, "settoken")
             {
-                HelpText = "Securely sets and encrypts the GitHub token.",
+                HelpText = "Sets the GitHub PAT used only by automatic Actions-artifact updates.",
                 DoLog = false
             });
 
@@ -65,7 +66,7 @@ namespace ServerCore.Updater
 
             if (EcoShopModule.Config.AutoUpdate)
             {
-                Task.Run(() => PerformUpdateCheck(true));
+                Task.Run(() => PerformAutoUpdateCheck());
             }
         }
 
@@ -80,11 +81,11 @@ namespace ServerCore.Updater
         {
             if (EcoShopModule.Config.AutoUpdate)
             {
-                Task.Run(() => PerformUpdateCheck(true));
+                Task.Run(() => PerformAutoUpdateCheck());
             }
         }
 
-        private static async Task PerformUpdateCheck(bool silent, bool force = false)
+        private static async Task PerformAutoUpdateCheck()
         {
             if (Interlocked.Exchange(ref _updateCheckRunning, 1) != 0)
             {
@@ -101,10 +102,13 @@ namespace ServerCore.Updater
                     client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
 
                     string decryptedToken = EncryptionHelper.Decrypt(EcoShopModule.Config.GitHubToken);
-                    if (!string.IsNullOrEmpty(decryptedToken))
+                    if (string.IsNullOrWhiteSpace(decryptedToken))
                     {
-                        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", decryptedToken);
+                        TShock.Log.Warn("ServerCore: Automatic updates are enabled, but no GitHub PAT is configured. Use /settoken with a token that has Actions read access.");
+                        return;
                     }
+
+                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", decryptedToken);
 
                     string apiUrl = $"https://api.github.com/repos/{RepositoryOwner}/{RepositoryName}/actions/artifacts?name={Uri.EscapeDataString(ArtifactName)}&per_page=100";
                     string jsonResponse = await client.GetStringAsync(apiUrl);
@@ -123,21 +127,20 @@ namespace ServerCore.Updater
 
                     if (latestArtifact == null)
                     {
-                        if (!silent) SendServerError("ServerCore: No active main-branch build artifacts found on GitHub.");
+                        TShock.Log.Warn("ServerCore: No active main-branch build artifacts found on GitHub.");
                         return;
                     }
 
                     long artifactId = latestArtifact["id"]?.Value<long>() ?? 0;
-                    if (!force && artifactId != 0 && artifactId == EcoShopModule.Config.LastArtifactId)
+                    if (artifactId != 0 && artifactId == EcoShopModule.Config.LastArtifactId)
                     {
-                        if (!silent) SendServerInfo("ServerCore: You are already running the latest build.");
                         return;
                     }
 
                     string? downloadUrl = latestArtifact["archive_download_url"]?.ToString();
                     if (string.IsNullOrEmpty(downloadUrl))
                     {
-                        if (!silent) SendServerError("ServerCore: Download URL not found.");
+                        TShock.Log.Warn("ServerCore: The latest artifact has no download URL.");
                         return;
                     }
 
@@ -163,10 +166,6 @@ namespace ServerCore.Updater
                             EcoShopModule.Config.Write();
 
                             TShock.Log.ConsoleInfo("ServerCore: Update staged successfully. Restart the server to apply.");
-                            if (!silent)
-                            {
-                                TSPlayer.Server.SendSuccessMessage("ServerCore: A new update has been staged. Restart the server to apply it.");
-                            }
                         });
                     }
                 }
@@ -174,10 +173,6 @@ namespace ServerCore.Updater
             catch (Exception ex)
             {
                 TShock.Log.Error($"ServerCore: Automatic update check failed: {ex}");
-                if (!silent)
-                {
-                    SendServerError($"ServerCore: Update check failed: {ex.Message}");
-                }
             }
             finally
             {
@@ -185,16 +180,6 @@ namespace ServerCore.Updater
             }
         }
 
-
-        private static void SendServerInfo(string message)
-        {
-            ServerCore.NextTick(() => TSPlayer.Server.SendInfoMessage(message));
-        }
-
-        private static void SendServerError(string message)
-        {
-            ServerCore.NextTick(() => TSPlayer.Server.SendErrorMessage(message));
-        }
 
         private static void SendPlayerSuccess(TSPlayer player, string message)
         {
@@ -204,6 +189,59 @@ namespace ServerCore.Updater
         private static void SendPlayerError(TSPlayer player, string message)
         {
             ServerCore.NextTick(() => player.SendErrorMessage(message));
+        }
+
+        private static async Task DownloadLatestReleaseAsync(TSPlayer player)
+        {
+            string stagingDir = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates");
+            string zipPath = Path.Combine(stagingDir, "latest-release.zip");
+
+            try
+            {
+                using HttpClient client = new HttpClient();
+                string pluginVersion = typeof(UpdateModule).Assembly.GetName().Version?.ToString(3) ?? "1.0.5";
+                client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ServerCore", pluginVersion));
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+
+                string releaseUrl = $"https://api.github.com/repos/{RepositoryOwner}/{RepositoryName}/releases/latest";
+                JObject release = JObject.Parse(await client.GetStringAsync(releaseUrl));
+                JObject? asset = release["assets"]?
+                    .Children<JObject>()
+                    .FirstOrDefault(item => string.Equals(
+                        item.Value<string>("name"),
+                        ReleaseAssetName,
+                        StringComparison.Ordinal));
+
+                string? downloadUrl = asset?.Value<string>("browser_download_url");
+                if (string.IsNullOrWhiteSpace(downloadUrl))
+                {
+                    SendPlayerError(player, "ServerCore: The latest GitHub release does not contain ServerCore-dll.zip.");
+                    return;
+                }
+
+                using HttpResponseMessage response = await client.GetAsync(downloadUrl);
+                response.EnsureSuccessStatusCode();
+                byte[] data = await response.Content.ReadAsByteArrayAsync();
+
+                Directory.CreateDirectory(stagingDir);
+                await File.WriteAllBytesAsync(zipPath, data);
+                ZipFile.ExtractToDirectory(zipPath, stagingDir, true);
+                File.Delete(zipPath);
+
+                string tag = release.Value<string>("tag_name") ?? "latest";
+                TShock.Log.ConsoleInfo($"ServerCore: Public release {tag} staged. Restart the server to apply it.");
+                SendPlayerSuccess(player, $"ServerCore: Release {tag} staged. Restart the server to apply it.");
+            }
+            catch (Exception ex)
+            {
+                if (File.Exists(zipPath))
+                {
+                    File.Delete(zipPath);
+                }
+
+                TShock.Log.Error($"ServerCore: Public release download failed: {ex}");
+                SendPlayerError(player, $"ServerCore: Release download failed: {ex.Message}");
+            }
         }
 
         private static void SetTokenCommand(CommandArgs args)
@@ -249,8 +287,8 @@ namespace ServerCore.Updater
 
                 if (input == "--latest" || input == "-f")
                 {
-                    args.Player.SendInfoMessage("Checking for updates on GitHub...");
-                    await PerformUpdateCheck(false, input == "-f");
+                    args.Player.SendInfoMessage("Downloading the latest public ServerCore release...");
+                    await DownloadLatestReleaseAsync(args.Player);
                     return;
                 }
 

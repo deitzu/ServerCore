@@ -6,14 +6,17 @@ on:
   pull_request:
     branches: [ "main" ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Setup .NET
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 9.0.x
 
@@ -26,8 +29,15 @@ jobs:
     - name: Build
       run: dotnet build ServerCore/ServerCore.csproj --configuration Release --no-restore
 
+    - name: Package public release
+      run: |
+        cd ServerCore/bin/Release/net9.0
+        files=(ServerCore.dll Discord.Net.*.dll Microsoft.Extensions.*.dll)
+        if [ -f Microsoft.Bcl.AsyncInterfaces.dll ]; then files+=(Microsoft.Bcl.AsyncInterfaces.dll); fi
+        zip -j "$GITHUB_WORKSPACE/ServerCore-dll.zip" "${files[@]}"
+
     - name: Upload Build Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ServerCore-dll
         path: |
@@ -35,3 +45,15 @@ jobs:
           ServerCore/bin/Release/net9.0/Discord.Net.*.dll
           ServerCore/bin/Release/net9.0/Microsoft.Bcl.AsyncInterfaces.dll
           ServerCore/bin/Release/net9.0/Microsoft.Extensions.*.dll
+
+    - name: Publish public release
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      uses: softprops/action-gh-release@v3
+      with:
+        tag_name: build-${{ github.run_number }}
+        target_commitish: ${{ github.sha }}
+        name: ServerCore build ${{ github.run_number }}
+        body: Automated build from main at commit ${{ github.sha }}.
+        files: ServerCore-dll.zip
+        make_latest: true
+        fail_on_unmatched_files: true
