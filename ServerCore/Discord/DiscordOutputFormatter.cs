@@ -102,7 +102,7 @@ namespace ServerCore.Discord
             string safeUsername = EscapeMarkdown(Truncate(NormalizeSingleLine(username), 64));
             string identity = string.IsNullOrWhiteSpace(inGameName)
                 ? string.Empty
-                : $" (in-game: `{Truncate(NormalizeSingleLine(inGameName).Replace("`", "ˋ"), 64)}`)";
+                : $" (`{Truncate(NormalizeSingleLine(inGameName).Replace("`", "ˋ"), 64)}`)";
             string safeCommand = Truncate(
                 NormalizeSingleLine(command).Replace("`", "ˋ"),
                 256);
