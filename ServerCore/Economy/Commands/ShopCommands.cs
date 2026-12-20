@@ -213,7 +213,6 @@ namespace ServerCore.Economy.Commands
             args.Player.SendInfoMessage($"Prefix: '{tshockGroup.Prefix}'");
             args.Player.SendInfoMessage($"Suffix: '{tshockGroup.Suffix}'");
 
-            // Permissions logic
             var allPerms = tshockGroup.TotalPermissions;
             var commandGroups = TShockAPI.Commands.ChatCommands
                 .Where(c => c.Permissions.Any(p => allPerms.Contains(p)))
