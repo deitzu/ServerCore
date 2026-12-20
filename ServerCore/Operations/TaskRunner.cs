@@ -12,13 +12,14 @@ namespace ServerCore.Operations
     {
         private static System.Timers.Timer? _timer;
         private static int _runQueued;
-        private static bool _disposed;
+        private static volatile bool _disposed;
         private static readonly HashSet<string> _warnedInvalidIntervals = new(StringComparer.OrdinalIgnoreCase);
 
         public static void Initialize()
         {
             Dispose();
             _disposed = false;
+            Interlocked.Exchange(ref _runQueued, 0);
             _warnedInvalidIntervals.Clear();
 
             _timer = new System.Timers.Timer(5000);
