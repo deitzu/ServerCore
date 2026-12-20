@@ -16,9 +16,9 @@ namespace ServerCore
     public class ServerCore : TerrariaPlugin
     {
         public override string Name => "ServerCore";
-        public override string Author => "Gemini CLI, darynx";
-        public override string Description => "Core server management utilities for Economy, Groups, and Permissions.";
-        public override Version Version => new Version(1, 0, 4);
+        public override string Author => "deitzu";
+        public override string Description => "Server-side economy, permissions, moderation, operations, and Discord utilities.";
+        public override Version Version => new Version(1, 0, 5);
 
         private static readonly ConcurrentQueue<Action> _nextTickQueue = new ConcurrentQueue<Action>();
 
@@ -34,22 +34,22 @@ namespace ServerCore
                 // Initialize Modules
                 EncryptionHelper.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: EncryptionHelper initialized.");
-                
-                UpdateModule.Initialize(); 
+
+                UpdateModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: UpdateModule initialized.");
-                
+
                 EcoShopModule.Initialize(TShock.DB);
                 TShock.Log.ConsoleInfo("ServerCore: EcoShopModule initialized.");
-                
+
                 FindPermsModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: FindPermsModule initialized.");
-                
+
                 EasyGroupModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: EasyGroupModule initialized.");
-                
+
                 HelpModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: HelpModule initialized.");
-                
+
                 TShock.Log.ConsoleInfo("ServerCore: Starting DiscordModule...");
                 DiscordModule.Initialize();
 
@@ -66,7 +66,7 @@ namespace ServerCore
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.UuidMatch, "uuidmatch"));
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.IpMatch, "ipmatch"));
 
-                ServerApi.Hooks.NetGreetPlayer.Register(this, (args) => AltDetection.OnJoin(TShock.Players[args.Who]));
+                ServerApi.Hooks.NetGreetPlayer.Register(this, OnNetGreetPlayer);
             }
             catch (Exception ex)
             {
@@ -74,6 +74,11 @@ namespace ServerCore
             }
 
             ServerApi.Hooks.GameUpdate.Register(this, OnGameUpdate);
+        }
+
+        private void OnNetGreetPlayer(GreetPlayerEventArgs args)
+        {
+            AltDetection.OnJoin(TShock.Players[args.Who]);
         }
 
         public static void NextTick(Action action)
@@ -103,8 +108,10 @@ namespace ServerCore
         {
             if (disposing)
             {
-                ServerApi.Hooks.NetGreetPlayer.Deregister(this, (args) => AltDetection.OnJoin(TShock.Players[args.Who]));
+                ServerApi.Hooks.NetGreetPlayer.Deregister(this, OnNetGreetPlayer);
                 ServerApi.Hooks.GameUpdate.Deregister(this, OnGameUpdate);
+                UpdateModule.Dispose();
+                TaskRunner.Dispose();
                 DiscordModule.Shutdown().Wait();
             }
             base.Dispose(disposing);
