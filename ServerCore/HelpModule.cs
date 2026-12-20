@@ -1,5 +1,4 @@
 using TShockAPI;
-using ServerCore.Discord;
 
 namespace ServerCore
 {
@@ -7,37 +6,38 @@ namespace ServerCore
     {
         internal static ScCommandRouter Router { get; } = new();
 
-        public static void Initialize()
+        internal static void RegisterCommandRoutes(ScCommandRouter router)
         {
-            Router.Register(
+            router.Register(
                 "",
                 "servercore.help",
                 "/sc help",
                 ShowHelp);
 
-            Router.Register(
+            router.Register(
                 "help",
                 "servercore.help",
                 "/sc help",
                 ShowHelp);
 
-            Router.Register(
-                "discord",
-                "servercore.help",
-                "/sc discord status",
-                HandleDiscordRoute);
-
-            Router.Register(
+            router.Register(
                 "update auto",
                 "servercore.help",
                 "/sc update auto <on|off>",
                 HandleAutoUpdateRoute,
                 aliases: new[] { "update autoupdate", "autoupdate" });
+        }
 
-            // Use the no-permission overload; the router checks the resolved route's permission.
+        public static void Initialize()
+        {
+            RegisterCommandRoutes(Router);
+
+            // The shared entry point is not logged because token-setting routes accept secrets.
+            // Legacy token commands also keep their own DoLog=false registrations.
             Commands.ChatCommands.Add(new Command(Router.Dispatch, "servercore", "sc")
             {
-                HelpText = "Shows the ServerCore command list."
+                HelpText = "Shows the ServerCore command list.",
+                DoLog = false
             });
         }
 
@@ -55,14 +55,14 @@ namespace ServerCore
 
             player.SendInfoMessage(ScChat.Section("Administration"));
             SendCommand(player, "/sc eco admin <give|take|set|reload> ...", "Manage player balances. Alias: /eco.");
-            SendCommand(player, "/sc shop admin <action> ...", "Manage shop entries. Legacy: /shop <add|del|setprice|setname|setgroup|list|clear>.");
-            SendCommand(player, "/sc groups <grant|revoke|list> ...", "Manage group command permissions. Legacy: /egroup addcommand|delcommand|listcommand.");
+            SendCommand(player, "/sc shop admin <action> ...", "Manage shop entries. Legacy: /shop admin subcommands.");
+            SendCommand(player, "/sc groups <grant|revoke|list> ...", "Manage group command permissions. Legacy: /egroup.");
             SendCommand(player, "/sc update auto <on|off>", "Toggle background updates. Aliases: /sc update autoupdate, /sc autoupdate.");
+            SendCommand(player, "/sc update download <url|--latest>", "Stage a URL package or public release. Legacy: /scupdate, /supdate.");
+            SendCommand(player, "/sc update token <github_pat>", "Set the PAT for Actions-artifact updates. Legacy: /settoken.");
             SendCommand(player, "/sc discord status", "View Discord gateway and command status.");
-            SendCommand(player, "/scupdate|/supdate <url|--latest>", "Stage a public release or URL update.");
-            SendCommand(player, "/settoken <token>", "Set the background updater GitHub token.");
-            SendCommand(player, "/setdiscordtoken <token>", "Set the Discord bot token.");
-            SendCommand(player, "/link", "Generate a Discord account-link code.");
+            SendCommand(player, "/sc discord link", "Generate a private account-link code. Legacy: /link.");
+            SendCommand(player, "/sc discord token <token>", "Set the Discord bot token. Legacy: /setdiscordtoken.");
 
             player.SendInfoMessage(ScChat.Section("Operations"));
             SendCommand(player, "/sc ops run <cmd1; cmd2>", "Queue multiple commands. Legacy: /run.");
@@ -85,102 +85,6 @@ namespace ServerCore
         private static void SendCommand(TSPlayer player, string syntax, string description)
         {
             player.SendInfoMessage(ScChat.Command(syntax, description));
-        }
-
-        private static void HandleDiscordRoute(TSPlayer player, IReadOnlyList<string> arguments)
-        {
-            if (!player.HasPermission("servercore.admin"))
-            {
-                ScChat.SendError(player, "You do not have permission to view Discord status.");
-                return;
-            }
-
-            if (arguments.Count != 1 ||
-                !arguments[0].Equals("status", StringComparison.OrdinalIgnoreCase))
-            {
-                ScChat.SendError(player, "Syntax: /sc discord status");
-                return;
-            }
-
-            SendDiscordStatus(player);
-        }
-
-        private static void SendDiscordStatus(TSPlayer player)
-        {
-            string[] lines = DiscordModule.GetStatusLines();
-
-            ScChat.SendHeader(player, "Discord Status");
-            player.SendInfoMessage(ScChat.Section("Gateway"));
-
-            foreach (string line in lines.Take(3))
-                player.SendInfoMessage(FormatDiscordStatusLine(line));
-
-            player.SendInfoMessage(ScChat.Section("Recent Activity"));
-
-            foreach (string line in lines.Skip(3))
-                player.SendInfoMessage(FormatDiscordStatusLine(line));
-        }
-
-        private static string FormatDiscordStatusLine(string line)
-        {
-            int separator = line.IndexOf(':');
-            if (separator < 0)
-                return ScChat.Field("Status", line);
-
-            string label = line[..separator].Trim();
-            string value = line[(separator + 1)..].Trim();
-
-            if (label.Equals("Discord gateway", StringComparison.OrdinalIgnoreCase))
-            {
-                string color = value.StartsWith("Connected", StringComparison.OrdinalIgnoreCase)
-                    ? ScChat.SuccessColor
-                    : value.StartsWith("Not initialized", StringComparison.OrdinalIgnoreCase)
-                        ? ScChat.WarningColor
-                        : ScChat.ErrorColor;
-                return ScChat.StatusField("Connection", value, color);
-            }
-
-            if (label.Equals("Discord ready", StringComparison.OrdinalIgnoreCase))
-            {
-                string color = value.StartsWith("yes", StringComparison.OrdinalIgnoreCase)
-                    ? ScChat.SuccessColor
-                    : ScChat.WarningColor;
-                return ScChat.StatusField("Ready", value, color);
-            }
-
-            if (label.Equals("Gateway latency", StringComparison.OrdinalIgnoreCase))
-            {
-                string latency = value.TrimEnd('.');
-                return latency.StartsWith("not available", StringComparison.OrdinalIgnoreCase)
-                    ? ScChat.StatusField("Latency", latency, ScChat.WarningColor)
-                    : ScChat.Field("Latency", latency);
-            }
-
-            if (label.Equals("Last connected", StringComparison.OrdinalIgnoreCase))
-            {
-                string[] timestamps = value.Split(';', 2, StringSplitOptions.TrimEntries);
-                string connected = timestamps.Length > 0 ? timestamps[0] : "never";
-                string disconnected = timestamps.Length > 1
-                    ? timestamps[1].Replace("last disconnected:", "", StringComparison.OrdinalIgnoreCase).Trim()
-                    : "never";
-
-                return ScChat.Field(
-                    "Connections",
-                    $"connected {connected}; disconnected {disconnected.TrimEnd('.')}");
-            }
-
-            if (label.Equals("Last disconnect", StringComparison.OrdinalIgnoreCase))
-            {
-                string color = value.Equals("none", StringComparison.OrdinalIgnoreCase)
-                    ? ScChat.ValueColor
-                    : ScChat.WarningColor;
-                return ScChat.StatusField("Last disconnect", value, color);
-            }
-
-            if (label.Equals("Last Discord command", StringComparison.OrdinalIgnoreCase))
-                return ScChat.Field("Last command", value.TrimEnd('.'));
-
-            return ScChat.Field(label, value.TrimEnd('.'));
         }
 
         private static void HandleAutoUpdateRoute(TSPlayer player, IReadOnlyList<string> arguments)

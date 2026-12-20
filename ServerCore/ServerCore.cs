@@ -49,6 +49,8 @@ namespace ServerCore
 
                 OperationCommands.RegisterCommandRoutes(HelpModule.Router);
                 BanCommands.RegisterCommandRoutes(HelpModule.Router);
+                DiscordModule.RegisterCommandRoutes(HelpModule.Router);
+                UpdateModule.RegisterCommandRoutes(HelpModule.Router);
 
                 HelpModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: HelpModule initialized.");

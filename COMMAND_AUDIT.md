@@ -1,6 +1,6 @@
 # ServerCore Command Audit
 
-> Status: command infrastructure, General, Economy, Shop, Groups, Permissions, Operations, and Moderation are implemented locally on `refactor/command-system`. Canonical routes and legacy shortcuts share handlers and preserve effective permission requirements. Build/test validation is pending because this Cloud Shell has no .NET SDK.
+> Status: command infrastructure, General, Economy, Shop, Groups, Permissions, Operations, Moderation, Discord, and updater routes are implemented locally on `refactor/command-system`. Canonical routes and legacy shortcuts share handlers and preserve effective permission requirements. Build/test validation is pending because this Cloud Shell has no .NET SDK.
 
 ## Scope
 
@@ -64,12 +64,12 @@ The goals are to:
 | Moderation | `/sc mod ban <query>` | `/sc moderation ban-search`, `/bansearch` | `ecoshop.admin.manage` |
 | Moderation | `/sc mod uuid <player>` | `/sc moderation uuid-match`, `/uuidmatch` | `ecoshop.admin.manage` |
 | Moderation | `/sc mod ip <player>` | `/sc moderation ip-match`, `/ipmatch` | `ecoshop.admin.manage` |
-| Discord | `/sc discord status` | No current short alias | `servercore.help` + `servercore.admin` |
+| Discord | `/sc discord status` | No current short alias | `servercore.help` + additional `servercore.admin` check |
 | Discord | `/sc discord link` | `/link` | `servercore.user` |
 | Discord admin | `/sc discord token <token>` | `/setdiscordtoken` | `servercore.admin` |
 | Updates | `/sc update download <url|--latest>` | `/scupdate`, `/supdate` | `servercore.admin` |
-| Updates | `/sc update auto <on|off>` | `/sc update autoupdate`, `/sc autoupdate` | `servercore.help` + `servercore.admin` |
-| Updates admin | `/sc update token <token>` | `/settoken` | `servercore.admin` |
+| Updates | `/sc update auto <on|off>` | `/sc update autoupdate`, `/sc autoupdate` | `servercore.help` + additional `servercore.admin` check |
+| Updates admin | `/sc update token <github_pat>` | `/settoken` | `servercore.admin` |
 
 ### Alias notes
 
@@ -77,7 +77,7 @@ The goals are to:
 - Potential new shortcuts such as `/dcstatus` and `/autoupdate` are optional; do not add them without checking the server's registered commands first.
 - The legacy `/shop` name is overloaded: no arguments lists public ranks, `info` shows a rank, and the remaining subcommands are administrative. Canonical routes separate those intents; the legacy command and its `/ranks` alias remain registered.
 - Legacy `/run`, `/tasks`, and `/send` remain separate TShock commands. Their canonical equivalents are namespaced under `/sc ops`.
-- `/sc` dispatches through the generic router. General, Economy, Shop, Groups, Permissions, Operations, and Moderation routes are migrated locally; Discord and updater routes remain to be migrated.
+- `/sc` dispatches through the generic router. All listed command families are migrated locally. The shared `/sc` command has `DoLog = false` because Discord and GitHub token routes accept secrets; this deliberately disables command logging for every `/sc` route, not just token-setting routes.
 
 ## Permission and security invariants
 
@@ -99,7 +99,7 @@ The canonical route and its shortcut must enforce the same permission requiremen
 | Permission lookup | `findperms.use` |
 | Operations and manual moderation tools | `ecoshop.admin.manage` |
 
-Sensitive token parameters must remain excluded from TShock command logs. User-supplied broadcast text must remain exactly the supplied message; do not wrap or reformat it with the ServerCore chat theme.
+Sensitive token parameters must remain excluded from TShock command logs. The legacy token commands and the shared `/sc` entry point both disable logging; as a result, all canonical `/sc` commands are unlogged. User-supplied broadcast text must remain exactly the supplied message; do not wrap or reformat it with the ServerCore chat theme.
 
 ## Output style guide
 
@@ -174,15 +174,15 @@ Rules:
 
 ### Discord
 
-- Link instructions are split into several info lines and can be presented as a numbered, themed flow.
-- Verification code remains prominent and private; retain the ten-minute expiry warning.
-- Token input must remain unlogged. Success should mention that a restart is required without printing the token.
+- Implemented: `/sc discord status`, `/sc discord link`, and `/sc discord token` use the existing permissions. Legacy `/link` and `/setdiscordtoken` registrations remain available.
+- Link instructions are split into themed steps; the verification code remains prominent and private, with a ten-minute expiry warning.
+- Token input is not logged, is encrypted before saving, and is never printed in the success response. Restart is required before the bot starts with the new token.
 
 ### Updater
 
-- Download status currently sends a start message and later a completion/failure message. Preserve that asynchronous lifecycle.
-- The URL downloader and latest-release downloader should identify what is being downloaded and whether it is staged for the next restart.
-- Keep public release downloads distinct from background GitHub Actions artifact updates; the latter still require the configured PAT.
+- Implemented: `/sc update download` and `/sc update token` use `servercore.admin`; legacy `/scupdate`, `/supdate`, and `/settoken` remain available. The existing `/sc update auto` route remains unchanged.
+- Manual downloads retain the asynchronous start/completion lifecycle. Feedback identifies the public release or source host and confirms when a package is staged for the next restart. Failures are logged in detail while player-facing errors stay generic.
+- Public release downloads remain unauthenticated and distinct from background GitHub Actions artifact updates, which still require the configured PAT.
 
 ## Implementation sequence
 
@@ -195,7 +195,7 @@ Work in small, independently testable steps. Do not mass-rename every command or
 5. **Groups and permissions — implemented locally:** group grant/revoke/list and permission find/list use canonical routes, preserve legacy commands and permission nodes, and use themed output. Build/test validation is pending.
 6. **Operations — implemented locally:** run/tasks/broadcast use canonical routes, preserve legacy commands and permission nodes, and report queued command counts accurately. Build/test validation is pending.
 7. **Moderation — implemented locally:** ban search and UUID/IP matching use canonical routes, preserve legacy commands and permissions, and use themed output.
-8. **Discord and updater:** migrate link/token/status and update/download/token routes; retain sensitive-command log suppression.
+8. **Discord and updater — implemented locally:** link/token/status and update/download/token use canonical routes, preserve legacy commands and permissions, theme player output, and keep credential arguments out of command logs.
 9. **Final audit:** update README and developer docs, test every canonical route and alias, check permission parity and command collisions, and run the full CI suite.
 
 ## Validation checklist
