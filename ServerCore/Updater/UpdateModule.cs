@@ -10,7 +10,13 @@ namespace ServerCore.Updater
 {
     public static class UpdateModule
     {
+        private const string RepositoryOwner = "deitzu";
+        private const string RepositoryName = "ServerCore";
+        private const string ArtifactName = "ServerCore-dll";
+        private const string UpdateBranch = "main";
+
         private static System.Timers.Timer? _updateTimer;
+        private static int _updateCheckRunning;
 
         public static void Initialize()
         {
@@ -51,14 +57,20 @@ namespace ServerCore.Updater
                 HelpText = "Securely sets and encrypts the GitHub token."
             });
 
-            // Set up background auto-update check
-            _updateTimer = new System.Timers.Timer(30 * 60 * 1000); // Every 30 minutes
+            _updateTimer = new System.Timers.Timer(30 * 60 * 1000);
             _updateTimer.Elapsed += OnUpdateCheck;
             _updateTimer.AutoReset = true;
             _updateTimer.Enabled = true;
 
-            // Initial check on startup
+            // Check once on startup; periodic checks remain controlled by AutoUpdate.
             Task.Run(() => PerformUpdateCheck(false));
+        }
+
+        public static void Dispose()
+        {
+            _updateTimer?.Stop();
+            _updateTimer?.Dispose();
+            _updateTimer = null;
         }
 
         private static void OnUpdateCheck(object? sender, ElapsedEventArgs e)
@@ -71,26 +83,45 @@ namespace ServerCore.Updater
 
         private static async Task PerformUpdateCheck(bool silent, bool force = false)
         {
+            if (Interlocked.Exchange(ref _updateCheckRunning, 1) != 0)
+            {
+                return;
+            }
+
             try
             {
                 using (HttpClient client = new HttpClient())
                 {
-                    client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ServerCore", "1.0.4"));
-                    
+                    string pluginVersion = typeof(UpdateModule).Assembly.GetName().Version?.ToString(3) ?? "1.0.5";
+                    client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ServerCore", pluginVersion));
+                    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+                    client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
+
                     string decryptedToken = EncryptionHelper.Decrypt(EcoShopModule.Config.GitHubToken);
                     if (!string.IsNullOrEmpty(decryptedToken))
                     {
                         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", decryptedToken);
                     }
-                    
-                    string apiUrl = "https://api.github.com/repos/darynx/ServerCore/actions/artifacts";
+
+                    string apiUrl = $"https://api.github.com/repos/{RepositoryOwner}/{RepositoryName}/actions/artifacts?name={Uri.EscapeDataString(ArtifactName)}&per_page=100";
                     string jsonResponse = await client.GetStringAsync(apiUrl);
                     var json = JObject.Parse(jsonResponse);
-                    var latestArtifact = json["artifacts"]?.FirstOrDefault();
+
+                    // Only accept active build artifacts produced by the main branch.
+                    var latestArtifact = json["artifacts"]?
+                        .Children<JObject>()
+                        .Where(artifact => artifact.Value<bool?>("expired") == false)
+                        .Where(artifact => string.Equals(artifact.Value<string>("name"), ArtifactName, StringComparison.Ordinal))
+                        .Where(artifact => string.Equals(
+                            artifact["workflow_run"]?["head_branch"]?.Value<string>(),
+                            UpdateBranch,
+                            StringComparison.Ordinal))
+                        .OrderByDescending(artifact => artifact.Value<DateTimeOffset?>("created_at") ?? DateTimeOffset.MinValue)
+                        .FirstOrDefault();
 
                     if (latestArtifact == null)
                     {
-                        if (!silent) TSPlayer.Server.SendErrorMessage("ServerCore: No artifacts found on GitHub.");
+                        if (!silent) TSPlayer.Server.SendErrorMessage("ServerCore: No active main-branch build artifacts found on GitHub.");
                         return;
                     }
 
@@ -101,32 +132,26 @@ namespace ServerCore.Updater
                         return;
                     }
 
-                    string downloadUrl = latestArtifact["archive_download_url"]?.ToString();
+                    string? downloadUrl = latestArtifact["archive_download_url"]?.ToString();
                     if (string.IsNullOrEmpty(downloadUrl))
                     {
                         if (!silent) TSPlayer.Server.SendErrorMessage("ServerCore: Download URL not found.");
                         return;
                     }
 
-                    TShock.Log.ConsoleInfo($"ServerCore: New version found (ID: {artifactId}). Automatically staging update...");
+                    TShock.Log.ConsoleInfo($"ServerCore: New build found (artifact ID: {artifactId}). Staging update...");
 
-                    var request = new HttpRequestMessage(HttpMethod.Get, downloadUrl);
-                    if (!string.IsNullOrEmpty(decryptedToken))
-                    {
-                        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", decryptedToken);
-                    }
-                    
-                    using (var response = await client.SendAsync(request))
+                    using (var response = await client.GetAsync(downloadUrl))
                     {
                         response.EnsureSuccessStatusCode();
                         byte[] data = await response.Content.ReadAsByteArrayAsync();
-                        
+
                         string stagingDir = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates");
-                        if (!Directory.Exists(stagingDir)) Directory.CreateDirectory(stagingDir);
+                        Directory.CreateDirectory(stagingDir);
 
                         string zipPath = Path.Combine(stagingDir, "latest.zip");
-                        File.WriteAllBytes(zipPath, data);
-                        
+                        await File.WriteAllBytesAsync(zipPath, data);
+
                         ZipFile.ExtractToDirectory(zipPath, stagingDir, true);
                         File.Delete(zipPath);
 
@@ -136,14 +161,22 @@ namespace ServerCore.Updater
                         TShock.Log.ConsoleInfo("ServerCore: Update staged successfully. Restart the server to apply.");
                         if (!silent)
                         {
-                            TSPlayer.Server.SendSuccessMessage("ServerCore: A new update has been automatically staged. Please restart the server.");
+                            TSPlayer.Server.SendSuccessMessage("ServerCore: A new update has been staged. Restart the server to apply it.");
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                TShock.Log.Error($"ServerCore: Automatic update check failed: {ex.Message}");
+                TShock.Log.Error($"ServerCore: Automatic update check failed: {ex}");
+                if (!silent)
+                {
+                    TSPlayer.Server.SendErrorMessage($"ServerCore: Update check failed: {ex.Message}");
+                }
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _updateCheckRunning, 0);
             }
         }
 
@@ -212,7 +245,7 @@ namespace ServerCore.Updater
                     using (HttpClient client = new HttpClient())
                     {
                         byte[] data = await client.GetByteArrayAsync(url);
-                        File.WriteAllBytes(tempFilePath, data);
+                        await File.WriteAllBytesAsync(tempFilePath, data);
                     }
 
                     if (fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
