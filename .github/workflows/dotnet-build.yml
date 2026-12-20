@@ -7,11 +7,13 @@ on:
     branches: [ "main" ]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
     - uses: actions/checkout@v7
 
@@ -46,14 +48,33 @@ jobs:
           ServerCore/bin/Release/net9.0/Microsoft.Bcl.AsyncInterfaces.dll
           ServerCore/bin/Release/net9.0/Microsoft.Extensions.*.dll
 
+    - name: Upload public release package
+      uses: actions/upload-artifact@v7
+      with:
+        name: ServerCore-release
+        path: ServerCore-dll.zip
+        if-no-files-found: error
+
+  publish-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - name: Download public release package
+      uses: actions/download-artifact@v8
+      with:
+        name: ServerCore-release
+        path: release
+
     - name: Publish public release
-      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       uses: softprops/action-gh-release@v3
       with:
         tag_name: build-${{ github.run_number }}
         target_commitish: ${{ github.sha }}
         name: ServerCore build ${{ github.run_number }}
         body: Automated build from main at commit ${{ github.sha }}.
-        files: ServerCore-dll.zip
+        files: release/ServerCore-dll.zip
         make_latest: true
         fail_on_unmatched_files: true
