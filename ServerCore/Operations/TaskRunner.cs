@@ -88,7 +88,7 @@ namespace ServerCore.Operations
                         continue;
                     }
 
-                    string command = task.Command.Trim();
+                    string command = task.Command?.Trim() ?? string.Empty;
                     if (command.StartsWith("/", StringComparison.Ordinal))
                     {
                         command = command[1..];
