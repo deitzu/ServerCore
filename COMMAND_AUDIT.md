@@ -1,6 +1,6 @@
 # ServerCore Command Audit
 
-> Status: command infrastructure, General, Economy, Shop, Groups, Permissions, Operations, Moderation, Discord, and updater routes are implemented locally on `refactor/command-system`. Canonical routes and legacy shortcuts share handlers and preserve effective permission requirements. Build/test validation is pending because this Cloud Shell has no .NET SDK.
+> Status: command infrastructure and all command modules are implemented locally on `refactor/command-system`. README and developer documentation are aligned with the canonical routes. Static route-path review found 79 unique canonical/alias paths with no duplicate registration. Build/test and live-server validation remain pending because this Cloud Shell has no .NET SDK.
 
 ## Scope
 
@@ -77,7 +77,7 @@ The goals are to:
 - Potential new shortcuts such as `/dcstatus` and `/autoupdate` are optional; do not add them without checking the server's registered commands first.
 - The legacy `/shop` name is overloaded: no arguments lists public ranks, `info` shows a rank, and the remaining subcommands are administrative. Canonical routes separate those intents; the legacy command and its `/ranks` alias remain registered.
 - Legacy `/run`, `/tasks`, and `/send` remain separate TShock commands. Their canonical equivalents are namespaced under `/sc ops`.
-- `/sc` dispatches through the generic router. All listed command families are migrated locally. The shared `/sc` command has `DoLog = false` because Discord and GitHub token routes accept secrets; this deliberately disables command logging for every `/sc` route, not just token-setting routes.
+- `/sc` dispatches through the generic router. All listed command families are migrated locally. The shared `/sc` command has `DoLog = false` because Discord and GitHub token routes accept secrets; this deliberately disables command logging for every `/sc` route, not just token-setting routes. No new standalone TShock command names were added by the module migrations; pre-existing legacy command registrations remain in place. The shared entry point uses the `/sc` and `/servercore` names.
 
 ## Permission and security invariants
 
@@ -176,7 +176,7 @@ Rules:
 
 - Implemented: `/sc discord status`, `/sc discord link`, and `/sc discord token` use the existing permissions. Legacy `/link` and `/setdiscordtoken` registrations remain available.
 - Link instructions are split into themed steps; the verification code remains prominent and private, with a ten-minute expiry warning.
-- Token input is not logged, is encrypted before saving, and is never printed in the success response. Restart is required before the bot starts with the new token.
+- Token input is not logged, is encrypted before saving, and is never printed in the success response. Restart is required before the bot starts with the new token. Remote command output is captured and formatted as a `diff` code block with Discord and linked-account identity, command text, execution time, semantic output prefixes, and safe chunking for long responses.
 
 ### Updater
 
@@ -196,7 +196,15 @@ Work in small, independently testable steps. Do not mass-rename every command or
 6. **Operations — implemented locally:** run/tasks/broadcast use canonical routes, preserve legacy commands and permission nodes, and report queued command counts accurately. Build/test validation is pending.
 7. **Moderation — implemented locally:** ban search and UUID/IP matching use canonical routes, preserve legacy commands and permissions, and use themed output.
 8. **Discord and updater — implemented locally:** link/token/status and update/download/token use canonical routes, preserve legacy commands and permissions, theme player output, and keep credential arguments out of command logs.
-9. **Final audit:** update README and developer docs, test every canonical route and alias, check permission parity and command collisions, and run the full CI suite.
+9. **Final audit — documentation and static route review implemented locally:** README and developer docs are updated; a combined-module route-registration test was added; static review found no duplicate canonical/alias paths. Automated test/build execution, live TShock command-collision checks, and CI remain pending.
+
+### Final audit
+
+- README now documents the canonical `/sc` routes, permissions, legacy shortcuts, Discord output format, and updater flows. `DEVELOPER.md` documents router registration, route permission checks, credential logging behavior, Discord output capture/formatting, threading, and validation commands.
+- Added an integration-level route registration test that registers every module into one router and checks representative routes. This is intended to catch route collisions across module boundaries when the test suite runs.
+- Static source scan found 79 normalized route paths (canonical paths plus aliases), all unique. `git diff --check` is run on the final documentation/code changes.
+- No new standalone TShock command names were introduced beyond the shared `/sc` entry point and its `/servercore` alias; existing legacy registrations remain. Static scan found 25 standalone TShock command names/aliases in ServerCore with no internal duplicates. A live collision check against commands supplied by other installed plugins still requires the actual TShock server registry.
+- Automated tests/build and the GitHub Actions workflow have not been run for this local branch: the Cloud Shell environment has no .NET SDK, and the branch has not been pushed or opened as a pull request. Permission behavior has source/test coverage but has not been re-verified on a running server.
 
 ## Validation checklist
 

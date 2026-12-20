@@ -10,13 +10,13 @@ a TShock plugin for Terraria 1.4.5.x. it targets .NET 9 and groups a few server-
 - players can check balances, send credits to online players, and view the leaderboard.
 - admins can edit the rank shop in-game.
 - players can buy configured TShock groups through the shop.
-- `/shop info` shows a rank's price, prefix, suffix, and the commands its permissions allow.
+- `/sc shop info` shows a rank's price, prefix, suffix, and the commands its permissions allow. Legacy: `/shop info`.
 
 ### groups and permissions
 
-- `/egroup` adds or removes the permissions required by a registered command from a TShock group.
-- `/findperm` shows the permissions required by a command.
-- `/findperm permlist` groups registered commands by their permission requirements.
+- `/sc groups` grants or removes the permissions required by a registered command from a TShock group. Legacy: `/egroup`.
+- `/sc perms find` shows the permissions required by a command. Legacy: `/findperm`.
+- `/sc perms list` groups registered commands by their permission requirements. Legacy: `/findperm permlist`.
 
 ### moderation
 
@@ -48,69 +48,85 @@ a match is only an indicator that accounts share an identifier. it does not prov
 
 ## commands
 
+Commands under `/sc` are the canonical interface. `/sc` with no arguments and `/sc help` show the command list; `/servercore` is an alias for the same entry point. Existing standalone commands remain available as compatibility shortcuts.
+
 ### player commands
 
-| command | permission | description |
+| canonical command | permission | legacy shortcut(s) |
 |---|---|---|
-| `/balance [player]` | `ecoshop.user.balance` | checks your balance or another account's balance. aliases: `/bal`, `/money`. |
-| `/pay <player> <amount>` | `ecoshop.user.pay` | sends credits to an online player. the target must be logged in. |
-| `/lb [limit]` | `ecoshop.user.balance` | shows the balance leaderboard. defaults to 5 entries and accepts up to 20. alias: `/leaderboard`. |
-| `/shop` | `ecoshop.user.shop` | lists ranks available for purchase. alias: `/ranks`. |
-| `/shop info <rank>` | `ecoshop.user.shop` | shows rank details and its accessible commands. |
-| `/buyrank <rank>` | `ecoshop.user.buy` | purchases a rank from the shop. |
+| `/sc eco bal [player]` | `ecoshop.user.balance` | `/balance`, `/bal`, `/money` |
+| `/sc eco pay <player> <amount>` | `ecoshop.user.pay` | `/pay` |
+| `/sc eco lb [limit]` | `ecoshop.user.balance` | `/leaderboard`, `/lb` |
+| `/sc shop list` | `ecoshop.user.shop` | `/sc shop`, `/shop`, `/ranks` |
+| `/sc shop info <rank>` | `ecoshop.user.shop` | `/shop info <rank>` |
+| `/sc shop buy <rank>` | `ecoshop.user.buy` | `/buyrank <rank>` |
+
+Longer canonical spellings `/sc economy balance`, `/sc economy pay`, `/sc economy leaderboard`, and `/sc eco leaderboard` are also accepted.
 
 ### economy and shop administration
 
-these commands require `ecoshop.admin.manage`.
+Economy administration requires `ecoshop.admin.manage`:
 
-| command | description |
+| canonical command | legacy shortcut |
 |---|---|
-| `/eco give <player> <amount>` | adds credits to an account. |
-| `/eco take <player> <amount>` | removes credits from an account. |
-| `/eco set <player> <amount>` | sets an account's balance. |
-| `/eco reload` | reloads `ecoshop.json`. |
-| `/shop add <group> <name> <price>` | adds a rank to the shop. |
-| `/shop del <group>` | removes a rank. |
-| `/shop setprice <group> <price>` | changes a rank's price. |
-| `/shop setname <group> <name>` | changes its display name. |
-| `/shop setgroup <old> <new>` | changes the TShock group assigned to the rank. |
-| `/shop list` | lists the configured ranks with their group names and prices. |
-| `/shop clear` | removes every rank from the shop. |
+| `/sc eco admin give <player> <amount>` | `/eco give <player> <amount>` |
+| `/sc eco admin take <player> <amount>` | `/eco take <player> <amount>` |
+| `/sc eco admin set <player> <amount>` | `/eco set <player> <amount>` |
+| `/sc eco admin reload` | `/eco reload` |
+
+Shop administration uses `/sc shop admin <action> ...`. It preserves the legacy effective permission pair: `ecoshop.admin.manage` and `ecoshop.user.shop`.
+
+| canonical command | legacy shortcut |
+|---|---|
+| `/sc shop admin list` | `/shop list` |
+| `/sc shop admin add <group> <name> <price>` | `/shop add <group> <name> <price>` |
+| `/sc shop admin remove <group>` | `/shop del <group>`; canonical alias `/sc shop admin del` |
+| `/sc shop admin price <group> <price>` | `/shop setprice`; canonical aliases `set-price`, `setprice` |
+| `/sc shop admin rename <group> <name>` | `/shop setname`; canonical aliases `set-name`, `setname` |
+| `/sc shop admin group <old> <new>` | `/shop setgroup`; canonical aliases `set-group`, `setgroup` |
+| `/sc shop admin clear` | `/shop clear` |
 
 ### groups and permissions
 
-| command | permission | description |
+| canonical command | permission | legacy shortcut(s) |
 |---|---|---|
-| `/egroup addcommand <group> <command>` | `easygroup.admin` | adds the command's required permissions to a group. |
-| `/egroup delcommand <group> <command>` | `easygroup.admin` | removes the command's required permissions from a group. |
-| `/egroup listcommand <group>` | `easygroup.admin` | lists commands accessible to a group and its other permissions. |
-| `/findperm <command>` | `findperms.use` | shows the command's aliases and required permissions. |
-| `/findperm permlist` | `findperms.use` | lists registered commands grouped by permission. |
+| `/sc groups grant <group> <command>` | `easygroup.admin` | `/egroup addcommand <group> <command>` |
+| `/sc groups revoke <group> <command>` | `easygroup.admin` | `/egroup delcommand <group> <command>` |
+| `/sc groups list <group>` | `easygroup.admin` | `/egroup listcommand <group>` |
+| `/sc perms find <command>` | `findperms.use` | `/findperm <command>` |
+| `/sc perms list` | `findperms.use` | `/findperm permlist` |
 
-### moderation and operations
+`/sc permissions find|list` are longer aliases for `/sc perms find|list`.
 
-these commands require `ecoshop.admin.manage`.
+### operations and moderation
 
-| command | description |
+`/sc ops ...` and `/sc mod ...` require `ecoshop.admin.manage`.
+
+| canonical command | legacy shortcut(s) |
 |---|---|
-| `/bansearch <query>` | searches TShock ban entries by identifier or reason. |
-| `/uuidmatch <player>` | finds other accounts with the same UUID. |
-| `/ipmatch <player>` | finds accounts with a matching IP address. |
-| `/run <command1; command2>` | queues multiple commands for execution. |
-| `/tasks` | shows configured scheduled tasks and their last run time. |
-| `/send <r,g,b> <message>` | broadcasts a message using the given RGB color. |
+| `/sc ops run <command1; command2>` | `/run <command1; command2>`; namespace alias `/sc operations run` |
+| `/sc ops tasks` | `/tasks`; namespace alias `/sc operations tasks` |
+| `/sc ops bc <r,g,b> <message>` | `/send <r,g,b> <message>`; `/sc ops broadcast`; `/sc operations bc|broadcast` |
+| `/sc mod ban <query>` | `/bansearch <query>`; `/sc moderation ban-search` |
+| `/sc mod uuid <player>` | `/uuidmatch <player>`; `/sc moderation uuid-match` |
+| `/sc mod ip <player>` | `/ipmatch <player>`; `/sc moderation ip-match` |
 
-### general and updater commands
+`/sc mod` and `/sc moderation` show moderation help. `/sc ops` and `/sc operations` show operations help.
 
-| command | permission | description |
+### Discord and updater
+
+| canonical command | permission | legacy shortcut(s) |
 |---|---|---|
-| `/servercore`, `/sc` | `servercore.help` | shows the ServerCore command list. |
-| `/sc autoupdate <on|off>` | `servercore.help` and `servercore.admin` | enables or disables periodic update checks. |
-| `/sc discord status` | `servercore.help` and `servercore.admin` | shows Discord connection state, gateway latency, and recent command timing. |
-| `/scupdate <url|--latest>` | `servercore.admin` | downloads a DLL/ZIP URL or the latest public GitHub Release to the staging directory. alias: `/supdate`. No PAT is needed for manual updates; `-f` remains a legacy alias for `--latest`. |
-| `/settoken <token>` | `servercore.admin` | saves the GitHub PAT, used only by background automatic updates. Requires Actions read access. |
-| `/setdiscordtoken <token>` | `servercore.admin` | saves the Discord bot token and enables the Discord module. |
-| `/link` | `servercore.user` | generates a code to link your TShock account to Discord. |
+| `/sc discord status` | `servercore.help` plus `servercore.admin` | none |
+| `/sc discord link` | `servercore.user` | `/link` |
+| `/sc discord token <token>` | `servercore.admin` | `/setdiscordtoken <token>` |
+| `/sc update download <url|--latest>` | `servercore.admin` | `/scupdate <url|--latest>`, `/supdate` |
+| `/sc update auto <on|off>` | `servercore.help` plus `servercore.admin` | `/sc update autoupdate`, `/sc autoupdate` |
+| `/sc update token <github_pat>` | `servercore.admin` | `/settoken <token>` |
+
+`/sc discord` and `/sc update` show their module help. The public release path (`download --latest`) does not require a PAT; the background Actions-artifact updater uses the saved GitHub PAT.
+
+**Command logging:** the shared `/sc` entry point has `DoLog = false` so token arguments are not written to TShock command logs. This also means every canonical `/sc` command is omitted from those logs, not only the token commands. The legacy `/setdiscordtoken` and `/settoken` commands also have logging disabled.
 
 ## installation
 
@@ -155,7 +171,7 @@ the file is created on first startup. it contains the economy, shop, scheduled t
 | `LastArtifactId` | `0` | last main-branch Actions artifact processed by the background updater. |
 | `Ranks` | sample ranks | shop entries. each entry has `GroupName`, `DisplayName`, and `Price`. |
 | `ScheduledTasks` | sample tasks | commands to run on an interval. each entry has `Name`, `Command`, `Interval`, and `Enabled`. |
-| `AutoUpdate` | `false` | enables periodic background checks for GitHub Actions artifacts. Requires a GitHub PAT with Actions read access, configured using `/settoken`. |
+| `AutoUpdate` | `false` | enables periodic background checks for GitHub Actions artifacts. Requires a GitHub PAT with Actions read access, configured using `/sc update token` (legacy: `/settoken`). |
 | `DiscordEnabled` | `false` | enables the Discord bot after a token has been set. |
 | `DiscordChannelId` | `0` | channel where Discord commands are accepted. |
 | `DiscordCommandPrefix` | `/` | prefix required before a command sent in the configured channel. |
@@ -176,7 +192,7 @@ the sample ranks and tasks are only added when the config file is first created.
 
 ### token storage
 
-`/settoken` and `/setdiscordtoken` encrypt the supplied token before saving it to `ecoshop.json`. The GitHub PAT is used only for background automatic updates; manual URL downloads and `/scupdate --latest` use public resources and do not send or require that PAT. Use a fine-grained token with Actions read permission for `deitzu/ServerCore` if automatic updates are enabled. The encryption key is stored separately in:
+`/sc update token` and `/sc discord token` encrypt the supplied token before saving it to `ecoshop.json`. The legacy `/settoken` and `/setdiscordtoken` commands remain available. The GitHub PAT is used only for background automatic updates; manual URL downloads and `/sc update download --latest` use public resources and do not send or require that PAT. Use a fine-grained token with Actions read permission for `deitzu/ServerCore` if automatic updates are enabled; configure it with `/sc update token <github_pat>`. The encryption key is stored separately in:
 
 ~~~text
 tshock/servercore.key
@@ -188,13 +204,13 @@ keep the key file with the server data and do not publish it. without that key, 
 
 1. create a Discord bot and enable the Message Content intent in the Discord Developer Portal.
 2. invite the bot to your server with permission to read and send messages in the relevant channels.
-3. in-game, run `/setdiscordtoken <bot-token>`. this saves the token, enables the module, and requires a server restart.
+3. in-game, run `/sc discord token <bot-token>`. this saves the token, enables the module, and requires a server restart. the legacy `/setdiscordtoken` command remains available.
 4. set `DiscordChannelId` in `ecoshop.json` to the channel used for remote commands.
 5. restart the server.
-6. log in to a TShock account and run `/link`.
+6. log in to a TShock account and run `/sc discord link`. the legacy `/link` command remains available.
 7. send the bot a direct message containing `!link <code>`. the code expires after 10 minutes.
 
-after linking, send commands in the configured channel using the prefix from `DiscordCommandPrefix` (default: `/`). commands run as the linked TShock account, so that account's group permissions apply.
+after linking, send commands in the configured channel using the prefix from `DiscordCommandPrefix` (default: `/`). commands run as the linked TShock account, so that account's group permissions apply. command output is collected and sent in a formatted diff code block with the Discord username, linked TShock name, command, and execution time. long output is split into multiple messages within Discord's message limit.
 
 if TShock hibernates when no players are online, add `-forceupdate` to the server startup arguments. this keeps the game loop running so queued Discord commands can execute while the server is empty. some managed hosts do not expose custom startup arguments; use their equivalent Force Update setting or ask the provider to enable it. the trade-off is additional CPU usage while the server is empty.
 
@@ -215,11 +231,11 @@ example:
 }
 ~~~
 
-the task runner checks the configured intervals and queues due commands to run on the server thread. `/tasks` shows each task's enabled state and last recorded run time.
+the task runner checks the configured intervals and queues due commands to run on the server thread. `/sc ops tasks` shows each task's enabled state and last recorded run time. the legacy `/tasks` command remains available.
 
 ## updates
 
-`/scupdate <url>` downloads a DLL or ZIP into:
+`/sc update download <url>` downloads a DLL or ZIP into:
 
 ~~~text
 ServerPlugins/updates/
@@ -227,9 +243,9 @@ ServerPlugins/updates/
 
 the staged files are copied into `ServerPlugins/` during the next startup, so the server needs to be restarted to apply an update.
 
-`/scupdate --latest` downloads `ServerCore-dll.zip` from the latest public GitHub Release. This manual path does not require a GitHub PAT. `/scupdate <url>` also downloads a DLL or ZIP from a direct URL. The legacy `-f` option remains an alias for `--latest`.
+`/sc update download --latest` downloads `ServerCore-dll.zip` from the latest public GitHub Release. This manual path does not require a GitHub PAT. `/sc update download <url>` also downloads a DLL or ZIP from a direct URL. The legacy `-f` option remains an alias for `--latest`.
 
-`/sc autoupdate on` enables background checks every 30 minutes; use `/sc autoupdate off` to disable them. Background updates use the GitHub Actions artifact API and require a PAT with Actions read access. The PAT is attached only to those background requests. The updater targets `deitzu/ServerCore` and only accepts active `ServerCore-dll` artifacts built from the `main` branch. The main-branch CI workflow also publishes a public release asset named `ServerCore-dll.zip` for manual updates. Update the repository constants in `ServerCore/Updater/UpdateModule.cs` if the repository is moved or renamed.
+`/sc update auto on` enables background checks every 30 minutes; use `/sc update auto off` to disable them. the legacy `/sc autoupdate` alias remains available. Background updates use the GitHub Actions artifact API and require a PAT with Actions read access. The PAT is attached only to those background requests. The updater targets `deitzu/ServerCore` and only accepts active `ServerCore-dll` artifacts built from the `main` branch. The main-branch CI workflow also publishes a public release asset named `ServerCore-dll.zip` for manual updates. Update the repository constants in `ServerCore/Updater/UpdateModule.cs` if the repository is moved or renamed.
 
 ## archived standalone projects
 
