@@ -209,7 +209,12 @@ namespace ServerCore.Economy.Commands
                     args.Player.SendSuccessMessage($"Gave {EcoShopModule.FormatCurrency(amount)} to {user.Name}.");
                     break;
                 case "take":
-                    EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance); // Ensure user exists in table
+                    int balanceBeforeTake = EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance);
+                    if ((long)balanceBeforeTake - amount < int.MinValue)
+                    {
+                        args.Player.SendErrorMessage("The resulting balance would be below the supported minimum.");
+                        return;
+                    }
                     EcoShopModule.DB.UpdateBalance(user.ID, -amount);
                     args.Player.SendSuccessMessage($"Took {EcoShopModule.FormatCurrency(amount)} from {user.Name}.");
                     break;
