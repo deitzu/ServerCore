@@ -351,14 +351,20 @@ namespace ServerCore.Discord
                 finally
                 {
                     var executionTime = Stopwatch.GetElapsedTime(executionStarted);
-                    var output = discordPlayer?.GetOutputSnapshot() ?? fallbackOutput.ToArray();
-                    var messages = DiscordOutputFormatter.FormatCommandOutput(
-                        message.Author.Username,
-                        command,
-                        executionTime,
-                        output);
+                    if (discordPlayer != null)
+                    {
+                        _ = discordPlayer.SendOutputAsync(message.Author.Username, command, executionTime);
+                    }
+                    else
+                    {
+                        var messages = DiscordOutputFormatter.FormatCommandOutput(
+                            message.Author.Username,
+                            command,
+                            executionTime,
+                            fallbackOutput);
 
-                    _ = SendDiscordMessagesAsync(message.Channel, messages);
+                        _ = SendDiscordMessagesAsync(message.Channel, messages);
+                    }
 
                     lock (_statusLock)
                     {

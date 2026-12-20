@@ -34,6 +34,17 @@ namespace ServerCore.Discord
                 return _output.ToArray();
         }
 
+        internal Task SendOutputAsync(string username, string command, TimeSpan executionTime)
+        {
+            var messages = DiscordOutputFormatter.FormatCommandOutput(
+                username,
+                command,
+                executionTime,
+                GetOutputSnapshot());
+
+            return DiscordModule.SendDiscordMessagesAsync(_channel, messages);
+        }
+
         public override void SendMessage(string msg, byte red, byte green, byte blue)
         {
             CaptureOutput(DiscordOutputKind.Server, msg);
