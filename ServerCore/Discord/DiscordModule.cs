@@ -1,3 +1,4 @@
+using ServerCore;
 using Discord;
 using Discord.WebSocket;
 using TShockAPI;
@@ -30,6 +31,161 @@ namespace ServerCore.Discord
         private static bool _shutdownRequested;
 
         public static DiscordSocketClient? GetClient() => _client;
+
+        internal static void RegisterCommandRoutes(ScCommandRouter router)
+        {
+            router.Register(
+                "discord",
+                "servercore.help",
+                "/sc discord <status|link|token> ...",
+                ShowHelpRoute,
+                helpText: "Manage Discord account linking and integration status.",
+                isHelpGroup: true);
+
+            router.Register(
+                "discord status",
+                "servercore.help",
+                "/sc discord status",
+                StatusRoute,
+                helpText: "View gateway and command diagnostics. Requires servercore.admin.",
+                additionalPermission: "servercore.admin");
+
+            router.Register(
+                "discord link",
+                "servercore.user",
+                "/sc discord link",
+                LinkRoute,
+                helpText: "Generate a private code to link your TShock account. Legacy: /link.");
+
+            router.Register(
+                "discord token",
+                "servercore.admin",
+                "/sc discord token <token>",
+                TokenRoute,
+                helpText: "Save and encrypt the Discord bot token. Legacy: /setdiscordtoken.");
+        }
+
+        private static void ShowHelpRoute(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            HelpModule.ShowUnknownAction(player, new[] { "discord" }, arguments, "Discord");
+        }
+
+        private static void StatusRoute(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (arguments.Count != 0)
+            {
+                ScChat.SendError(player, "Syntax: /sc discord status");
+                return;
+            }
+
+            if (!player.HasPermission("servercore.admin"))
+            {
+                ScChat.SendError(player, "You do not have permission to view Discord status.");
+                return;
+            }
+
+            SendDiscordStatus(player);
+        }
+
+        private static void LinkRoute(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (arguments.Count != 0)
+            {
+                ScChat.SendError(player, "Syntax: /sc discord link");
+                return;
+            }
+
+            LinkAccount(player);
+        }
+
+        private static void TokenRoute(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (arguments.Count != 1)
+            {
+                ScChat.SendError(player, "Syntax: /sc discord token <token>");
+                return;
+            }
+
+            SetDiscordToken(player, arguments);
+        }
+
+        private static void SendDiscordStatus(TSPlayer player)
+        {
+            string[] lines = GetStatusLines();
+
+            ScChat.SendHeader(player, "Discord Status");
+            player.SendInfoMessage(ScChat.Section("Gateway"));
+
+            foreach (string line in lines.Take(3))
+                player.SendInfoMessage(FormatDiscordStatusLine(line));
+
+            player.SendInfoMessage(ScChat.Section("Recent Activity"));
+
+            foreach (string line in lines.Skip(3))
+                player.SendInfoMessage(FormatDiscordStatusLine(line));
+        }
+
+        private static string FormatDiscordStatusLine(string line)
+        {
+            int separator = line.IndexOf(':');
+            if (separator < 0)
+                return ScChat.Field("Status", line);
+
+            string label = line[..separator].Trim();
+            string value = line[(separator + 1)..].Trim();
+
+            if (label.Equals("Discord gateway", StringComparison.OrdinalIgnoreCase))
+            {
+                string color = value.StartsWith("Connected", StringComparison.OrdinalIgnoreCase)
+                    ? ScChat.SuccessColor
+                    : value.StartsWith("Not initialized", StringComparison.OrdinalIgnoreCase)
+                        ? ScChat.WarningColor
+                        : ScChat.ErrorColor;
+                return ScChat.StatusField("Connection", value, color);
+            }
+
+            if (label.Equals("Discord ready", StringComparison.OrdinalIgnoreCase))
+            {
+                string color = value.StartsWith("yes", StringComparison.OrdinalIgnoreCase)
+                    ? ScChat.SuccessColor
+                    : ScChat.WarningColor;
+                return ScChat.StatusField("Ready", value, color);
+            }
+
+            if (label.Equals("Gateway latency", StringComparison.OrdinalIgnoreCase))
+            {
+                string latency = value.TrimEnd('.');
+                return latency.StartsWith("not available", StringComparison.OrdinalIgnoreCase)
+                    ? ScChat.StatusField("Latency", latency, ScChat.WarningColor)
+                    : ScChat.Field("Latency", latency);
+            }
+
+            if (label.Equals("Last connected", StringComparison.OrdinalIgnoreCase))
+            {
+                string[] timestamps = value.Split(';', 2, StringSplitOptions.TrimEntries);
+                string connected = timestamps.Length > 0 ? timestamps[0] : "never";
+                string disconnected = timestamps.Length > 1
+                    ? timestamps[1].Replace("last disconnected:", "", StringComparison.OrdinalIgnoreCase).Trim()
+                    : "never";
+
+                return ScChat.Field(
+                    "Connections",
+                    $"connected {connected}; disconnected {disconnected.TrimEnd('.')}");
+            }
+
+            if (label.Equals("Last disconnect", StringComparison.OrdinalIgnoreCase))
+            {
+                string color = value.Equals("none", StringComparison.OrdinalIgnoreCase)
+                    ? ScChat.ValueColor
+                    : ScChat.WarningColor;
+                return ScChat.StatusField("Last disconnect", value, color);
+            }
+
+            if (label.Equals("Last Discord command", StringComparison.OrdinalIgnoreCase))
+                return ScChat.Field("Last command", value.TrimEnd('.'));
+
+            return ScChat.Field(label, value.TrimEnd('.'));
+        }
 
         public static string[] GetStatusLines()
         {
@@ -436,38 +592,52 @@ namespace ServerCore.Discord
                 await SendDiscordMessageAsync(channel, message).ConfigureAwait(false);
         }
 
-        private static void LinkCommand(CommandArgs args)
+        private static void LinkCommand(CommandArgs args) =>
+            LinkAccount(args.Player);
+
+        private static void LinkAccount(TSPlayer player)
         {
-            if (args.Player.Account == null)
+            if (player.Account == null)
             {
-                args.Player.SendErrorMessage("You must be logged in to link your account.");
+                ScChat.SendError(player, "You must be logged in to link your account.");
                 return;
             }
 
             string code = System.Security.Cryptography.RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-            EcoShopModule.DB.SetVerificationCode(args.Player.Account.ID, code, DateTime.UtcNow.AddMinutes(10));
+            EcoShopModule.DB.SetVerificationCode(player.Account.ID, code, DateTime.UtcNow.AddMinutes(10));
 
-            args.Player.SendInfoMessage("--- Discord Account Linking ---");
-            args.Player.SendSuccessMessage($"Your unique verification code: [c/FFFF00:{code}]");
-            args.Player.SendInfoMessage("Step 1: Join our Discord server.");
-            args.Player.SendInfoMessage("Step 2: Find our Server Bot in the member list.");
-            args.Player.SendInfoMessage($"Step 3: Send a Direct Message to the bot: [c/00FF00:!link {code}]");
-            args.Player.SendInfoMessage("Note: This code is private and will expire in 10 minutes.");
+            ScChat.SendHeader(player, "Discord Account Linking");
+            player.SendInfoMessage($"{ScChat.Color(ScChat.SecondaryColor, "Code:")} {ScChat.Color("FFFF00", code)}");
+            player.SendInfoMessage(ScChat.Field("Step 1", "Join the Discord server."));
+            player.SendInfoMessage(ScChat.Field("Step 2", "Find the ServerCore bot in the member list."));
+            player.SendInfoMessage(ScChat.Field("Step 3", "Send the bot a direct message."));
+            player.SendInfoMessage(ScChat.Field("Message", $"!link {code}"));
+            ScChat.SendWarning(player, "Keep this code private. It expires in 10 minutes.");
         }
 
-        private static void SetDiscordTokenCommand(CommandArgs args)
+        private static void SetDiscordTokenCommand(CommandArgs args) =>
+            SetDiscordToken(args.Player, args.Parameters);
+
+        private static void SetDiscordToken(TSPlayer player, IReadOnlyList<string> parameters)
         {
-            if (args.Parameters.Count < 1)
+            if (parameters.Count < 1)
             {
-                args.Player.SendErrorMessage("Syntax: /setdiscordtoken <token>");
+                ScChat.SendError(player, "Syntax: /sc discord token <token>");
                 return;
             }
 
-            string token = args.Parameters[0];
-            EcoShopModule.Config.DiscordToken = EncryptionHelper.Encrypt(token);
-            EcoShopModule.Config.DiscordEnabled = true;
-            EcoShopModule.Config.Write();
-            args.Player.SendSuccessMessage("Discord token set and encrypted. Please restart the server to start the bot.");
+            try
+            {
+                EcoShopModule.Config.DiscordToken = EncryptionHelper.Encrypt(parameters[0]);
+                EcoShopModule.Config.DiscordEnabled = true;
+                EcoShopModule.Config.Write();
+                ScChat.SendSuccess(player, "Discord token saved and encrypted. Restart the server to start the bot.");
+            }
+            catch (Exception ex)
+            {
+                TShock.Log.Error($"ServerCore (Discord): Failed to save bot token: {ex}");
+                ScChat.SendError(player, "Could not save the Discord token. Check the server log.");
+            }
         }
     }
 }

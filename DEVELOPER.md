@@ -1,58 +1,92 @@
 # ServerCore Developer Documentation
 
-This document provides a technical overview of the ServerCore internal architecture, module system, and development workflows.
+## Architecture
 
-## Architecture Overview
+ServerCore is a modular TShock plugin targeting .NET 9. `ServerCore.Initialize` loads the configuration and database, registers module command routes, initializes Discord and the scheduled-task runner, and hooks the game update loop. `ServerCore.Dispose` releases timers, event subscriptions, Discord resources, and queued main-thread work.
 
-ServerCore is designed as a modular TShock plugin. The core `ServerCore` class acts as a master loader, initializing specialized modules and handling the plugin's global lifecycle.
+Active modules live under `ServerCore/`:
 
-### Module Structure
-The project is organized into the following namespaces:
+- `ServerCore.Economy`: balances, rank shop, SQLite persistence, and configuration.
+- `ServerCore.Groups`: command-to-permission mapping for TShock groups.
+- `ServerCore.Permissions`: command permission lookup and listing.
+- `ServerCore.Operations`: queued multi-command execution, scheduled-task status, and broadcasts.
+- `ServerCore.Moderation`: ban search and manual UUID/IP matching; `AltDetection` handles join-time account matching.
+- `ServerCore.Discord`: Discord gateway, account linking, remote command execution, output formatting, and event logging.
+- `ServerCore.Updater`: public release downloads, URL staging, and background GitHub Actions artifact updates.
+- `ServerCore`: plugin lifecycle, command routing, chat formatting, and main-thread dispatch.
 
-- **`ServerCore`**: Core plugin logic, lifecycle management (`Initialize`/`Dispose`), and thread-safe task scheduling (`NextTick`).
-- **`ServerCore.Economy`**: Handles the economy system, SQLite database persistence, and configuration management.
-- **`ServerCore.Groups`**: Implements simplified group management logic and command-to-permission mapping.
-- **`ServerCore.Permissions`**: Provides advanced permission lookup and listing utilities.
-- **`ServerCore.Discord`**: Manages the Discord bridge, bot lifecycle, account linking, and remote command execution.
-- **`ServerCore.Updater`**: Handles automated version detection, ZIP extraction, and safe file swapping.
+`EasyGroup/`, `EcoShop/`, and `FindPerms/` are archived standalone snapshots. Their active implementations are under `ServerCore/` and the archived project files are not part of the current build.
 
-## Key Technical Systems
+## Command routing
 
-### 1. Database Persistence (`Database.cs`)
-The plugin utilizes TShock's integrated database abstraction to manage player balances and Discord account links.
-- **Tables**: `EcoShop_Balances`, `Discord_Links`, `Discord_Verify`.
-- **Threading**: Database queries are performed synchronously. Keep database work serialized on the server thread unless the underlying TShock database provider explicitly supports concurrent access.
+`ScCommandRouter` backs the `/sc` and `/servercore` entry points. Each module registers its routes on the shared `HelpModule.Router` before `HelpModule.Initialize` adds the TShock command handler.
 
-### 2. Security & Encryption (`EncryptionHelper.cs`)
-Sensitive credentials (GitHub PAT and Discord Bot Token) are protected using AES-256 (CBC mode) symmetric encryption. The GitHub PAT is read only by the background GitHub Actions-artifact updater; manual URL updates and public-release downloads do not attach it.
-- **Key Management**: A unique 256-bit key is generated per server instance and stored in `tshock/servercore.key`.
-- **Policy**: Raw tokens are never stored on the file system. They are encrypted before being saved to `ecoshop.json`. The GitHub PAT should be a fine-grained token with Actions read access to `deitzu/ServerCore`.
+Router behavior:
 
-### 3. Thread Safety (`NextTick`)
-Because Discord events and background timers run on separate threads, any logic that interacts with the Terraria world or TShock player state must be scheduled on the main game thread.
-- **Implementation**: `ServerCore.NextTick(Action action)` queues actions which are executed during the `ServerApi.Hooks.GameUpdate` hook.
+- Route matching is case-insensitive and prefers the longest matching token path.
+- A route stores its permission, usage string, handler, help description, optional additional permission requirement, and any aliases. Parent routes can be marked as help groups.
+- Aliases resolve to the same handler and permission as their canonical path. Contextual help resolves aliases back to canonical paths so alias names do not duplicate the displayed command list.
+- The empty route is the `/sc` and `/sc help` entry point. Root help lists canonical leaf routes and groups them by module.
+- Contextual help is available at one module level only: `/sc <module> help` (for example, `/sc mod help` or `/sc shop help`). Nested paths such as `/sc shop admin help` and `/sc eco admin give help` are not help commands. Top-level help-group routes can also show the module list when invoked without arguments; nested admin groups return usage guidance instead. The overloaded `/sc shop` alias remains a rank-list shortcut.
+- Help entries are generated from route metadata rather than a separate command list. Alias routes are omitted, group fallbacks are suppressed when child commands exist, and entries and command execution are filtered by both the primary and additional permission requirements.
+- Route permissions are checked after resolution. The shared TShock command registration uses the no-permission constructor overload so each route can own its permission requirement.
+- Existing standalone TShock commands remain registered for compatibility; they call the same underlying handlers where the module has been migrated.
 
-### 4. Remote Command Execution (`DiscordPlayer.cs`)
-Remote commands from Discord are executed by a "virtual" player that inherits from `TSPlayer`.
-- **Output Redirection**: Overrides the `SendMessage` methods to redirect output back to the specific Discord channel asynchronously.
+`ScChat` provides local Terraria chat-tag formatting for ServerCore-owned output. It must not intercept `TSPlayer.SendMessage` globally or restyle TShock, third-party plugin, or arbitrary command output.
 
-## Archived standalone projects
+### Command logging and credentials
 
-`EasyGroup/`, `EcoShop/`, and `FindPerms/` are historical standalone snapshots. Their active implementations are maintained under `ServerCore/Groups/`, `ServerCore/Economy/`, and `ServerCore/Permissions/`, respectively. They are intentionally excluded from the main build and CI workflow; do not use their project files for current deployments.
+The shared `/sc` TShock command has `DoLog = false` because `/sc discord token` and `/sc update token` accept credentials. Consequently, every command invoked through `/sc` is omitted from TShock command logs, including non-sensitive commands. The legacy `/setdiscordtoken` and `/settoken` commands also disable logging individually. Keep credentials out of player-facing output and exception messages; log operational failures without including the supplied token.
 
-## Development Workflow
+## Discord remote command pipeline
 
-### Build Environment
-- **SDK / Runtime**: .NET 9.0 (required by the current TShock host runtime).
-- **Dependencies**: TShock 6.2.1, Discord.Net 3.20.2, Newtonsoft.Json.
+1. `DiscordModule` receives a message from the configured command channel and queues command execution with `ServerCore.NextTick`.
+2. The game-thread callback resolves the Discord user's linked TShock account and constructs a `DiscordPlayer` using that account's name, account object, and group.
+3. TShock executes the command as that virtual player, so the linked account's permission set applies.
+4. `DiscordPlayer` captures info, success, error, and server messages instead of sending each message independently. Terraria color tags are cleaned before capture.
+5. `DiscordOutputFormatter` adds the Discord username, linked TShock name, executed command, and elapsed time. It renders output in a `diff` code block with semantic line prefixes and splits long output into messages within Discord's 2,000-character limit.
+6. `DiscordModule.SendDiscordMessagesAsync` sends the formatted chunks sequentially. Per-channel send locks preserve message ordering.
 
-### Continuous Integration
-The project uses GitHub Actions (`.github/workflows/dotnet-build.yml`) to restore dependencies, run the test project, and build the plugin on pushes to `main` and pull requests targeting `main`. CI uploads a workflow artifact for automatic updates. Pushes to `main` also publish a public GitHub Release containing `ServerCore-dll.zip`; manual `/scupdate --latest` downloads this release without a PAT. Workflow artifacts are used only by the background updater and require a PAT with Actions read permission. Build outputs contain:
-- `ServerCore.dll`
-- `Discord.Net.*.dll`
-- Required Microsoft Extension libraries.
+Keep database and TShock player-state access on the game thread unless the relevant provider explicitly supports concurrent access. Discord REST operations remain asynchronous and must not block the server thread with `.Wait()` or `.Result`.
 
-### Coding Standards
-- **No Blocking Calls**: Avoid `.Wait()` or `.Result` on asynchronous tasks within the main thread.
-- **Surgical Edits**: Maintain a clean, professional code structure without conversational or AI-like branding.
-- **Encryption First**: Always encrypt sensitive configuration fields.
+## Threading and scheduled work
+
+`ServerCore.NextTick(Action)` is a thread-safe queue drained from `ServerApi.Hooks.GameUpdate`. The game loop processes a bounded number of queued actions per tick. Use it when work originating from Discord callbacks or background timers needs to touch Terraria world state, TShock players, or TShock database objects.
+
+`AltDetection.OnJoin` snapshots account identifiers on the login thread before performing matching work in the background. Do not move TShock database calls into its worker task.
+
+## Security and credential storage
+
+`EncryptionHelper` encrypts the Discord bot token and GitHub PAT before saving them to `ecoshop.json`. The encryption key is stored separately in `tshock/servercore.key`; preserve that file with the server data. The GitHub PAT is used only for the background GitHub Actions-artifact updater. Manual URL downloads and public-release downloads do not require or attach the PAT.
+
+Use a fine-grained GitHub token with Actions read access to `deitzu/ServerCore` when background artifact updates are enabled. Never print raw tokens or place them in command logs.
+
+## Tests and validation
+
+`ServerCore.Tests` covers:
+
+- `ScCommandRouter` path matching, longest-prefix resolution, aliases, duplicate registration, fallbacks, and contextual help generation.
+- Canonical module routes, permissions, argument forwarding, alias normalization, additional route permissions, permission-filtered root/module help, and rejection of nested help contexts.
+- Combined registration of every module into one router to detect route collisions across module boundaries.
+- Chat tag formatting, IP parsing, configuration, and Discord status reporting.
+- Discord command output metadata, semantic prefixes, multiline handling, message-size splitting, and code-fence safety.
+
+Run the full local validation from the repository root:
+
+```bash
+dotnet restore ServerCore.Tests/ServerCore.Tests.csproj
+dotnet test ServerCore.Tests/ServerCore.Tests.csproj --configuration Release --no-restore
+dotnet build ServerCore/ServerCore.csproj --configuration Release --no-restore
+```
+
+The GitHub Actions workflow at `.github/workflows/dotnet-build.yml` runs restore, tests, and a Release build on pushes to `main` and pull requests targeting `main`. It packages the public release ZIP and uploads the background updater artifact.
+
+## Development conventions
+
+- Target .NET 9 and the TShock version declared in `ServerCore.csproj`.
+- Keep changes scoped to the active implementation under `ServerCore/` and its tests.
+- Preserve existing permission nodes and compatibility commands unless a collision is confirmed.
+- Add route tests when adding or changing canonical commands, aliases, help descriptions, contextual help groups, or permission visibility.
+- Use `ScChat` for ServerCore player-facing messages; keep third-party command output unchanged.
+- Avoid blocking asynchronous work on the main server thread.
+- Keep secrets out of logs, output, test fixtures, and committed configuration.

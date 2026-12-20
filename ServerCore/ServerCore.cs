@@ -47,6 +47,11 @@ namespace ServerCore
                 EasyGroupModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: EasyGroupModule initialized.");
 
+                OperationCommands.RegisterCommandRoutes(HelpModule.Router);
+                BanCommands.RegisterCommandRoutes(HelpModule.Router);
+                DiscordModule.RegisterCommandRoutes(HelpModule.Router);
+                UpdateModule.RegisterCommandRoutes(HelpModule.Router);
+
                 HelpModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: HelpModule initialized.");
 

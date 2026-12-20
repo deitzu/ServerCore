@@ -1,3 +1,4 @@
+using ServerCore;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.IO.Compression;
@@ -18,6 +19,43 @@ namespace ServerCore.Updater
 
         private static System.Timers.Timer? _updateTimer;
         private static int _updateCheckRunning;
+        private const string Permission = "servercore.admin";
+
+        internal static void RegisterCommandRoutes(ScCommandRouter router)
+        {
+            router.Register(
+                "update",
+                Permission,
+                "/sc update <download|token|auto> ...",
+                ShowHelpRoute,
+                helpText: "Manage manual downloads, background updates, and updater credentials.",
+                isHelpGroup: true);
+
+            router.Register(
+                "update download",
+                Permission,
+                "/sc update download <url|--latest>",
+                DownloadRoute,
+                helpText: "Stage a DLL/ZIP from a URL or download the latest public release.");
+
+            router.Register(
+                "update token",
+                Permission,
+                "/sc update token <github_pat>",
+                SetTokenRoute,
+                helpText: "Save the GitHub PAT used for background Actions-artifact updates.");
+        }
+
+        private static void ShowHelpRoute(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            HelpModule.ShowUnknownAction(player, new[] { "update" }, arguments, "updater");
+        }
+
+        private static void DownloadRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            _ = SUpdateCommandAsync(player, arguments);
+
+        private static void SetTokenRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            SetTokenCommand(player, arguments);
 
         public static void Initialize()
         {
@@ -50,7 +88,7 @@ namespace ServerCore.Updater
 
             TShockAPI.Commands.ChatCommands.Add(new Command("servercore.admin", SUpdateCommand, "scupdate", "supdate")
             {
-                HelpText = "Downloads a public GitHub release or a DLL/ZIP from a URL. Use /scupdate --latest for the latest release."
+                HelpText = "Legacy alias for /sc update download <url|--latest>."
             });
 
             TShockAPI.Commands.ChatCommands.Add(new Command("servercore.admin", SetTokenCommand, "settoken")
@@ -104,7 +142,7 @@ namespace ServerCore.Updater
                     string decryptedToken = EncryptionHelper.Decrypt(EcoShopModule.Config.GitHubToken);
                     if (string.IsNullOrWhiteSpace(decryptedToken))
                     {
-                        TShock.Log.Warn("ServerCore: Automatic updates are enabled, but no GitHub PAT is configured. Use /settoken with a token that has Actions read access.");
+                        TShock.Log.Warn("ServerCore: Automatic updates are enabled, but no GitHub PAT is configured. Use /sc update token with a token that has Actions read access (legacy: /settoken).");
                         return;
                     }
 
@@ -183,12 +221,12 @@ namespace ServerCore.Updater
 
         private static void SendPlayerSuccess(TSPlayer player, string message)
         {
-            ServerCore.NextTick(() => player.SendSuccessMessage(message));
+            ServerCore.NextTick(() => ScChat.SendSuccess(player, message));
         }
 
         private static void SendPlayerError(TSPlayer player, string message)
         {
-            ServerCore.NextTick(() => player.SendErrorMessage(message));
+            ServerCore.NextTick(() => ScChat.SendError(player, message));
         }
 
         private static async Task DownloadLatestReleaseAsync(TSPlayer player)
@@ -215,7 +253,7 @@ namespace ServerCore.Updater
                 string? downloadUrl = asset?.Value<string>("browser_download_url");
                 if (string.IsNullOrWhiteSpace(downloadUrl))
                 {
-                    SendPlayerError(player, "ServerCore: The latest GitHub release does not contain ServerCore-dll.zip.");
+                    SendPlayerError(player, "The latest public release does not contain the ServerCore package.");
                     return;
                 }
 
@@ -230,7 +268,7 @@ namespace ServerCore.Updater
 
                 string tag = release.Value<string>("tag_name") ?? "latest";
                 TShock.Log.ConsoleInfo($"ServerCore: Public release {tag} staged. Restart the server to apply it.");
-                SendPlayerSuccess(player, $"ServerCore: Release {tag} staged. Restart the server to apply it.");
+                SendPlayerSuccess(player, $"Public release {tag} staged. Restart the server to apply it.");
             }
             catch (Exception ex)
             {
@@ -240,76 +278,80 @@ namespace ServerCore.Updater
                 }
 
                 TShock.Log.Error($"ServerCore: Public release download failed: {ex}");
-                SendPlayerError(player, $"ServerCore: Release download failed: {ex.Message}");
+                SendPlayerError(player, "Public release download failed. Check the server log.");
             }
         }
 
-        private static void SetTokenCommand(CommandArgs args)
+        private static void SetTokenCommand(CommandArgs args) =>
+            SetTokenCommand(args.Player, args.Parameters);
+
+        private static void SetTokenCommand(TSPlayer player, IReadOnlyList<string> parameters)
         {
-            if (args.Parameters.Count < 1)
+            if (parameters.Count != 1)
             {
-                args.Player.SendErrorMessage("Syntax: /settoken <github_personal_access_token>");
+                ScChat.SendError(player, "Syntax: /sc update token <github_pat>");
                 return;
             }
 
-            string rawToken = args.Parameters[0];
             try
             {
-                string encrypted = EncryptionHelper.Encrypt(rawToken);
-                EcoShopModule.Config.GitHubToken = encrypted;
+                EcoShopModule.Config.GitHubToken = EncryptionHelper.Encrypt(parameters[0]);
                 EcoShopModule.Config.Write();
-                args.Player.SendSuccessMessage("GitHub token encrypted and saved to config successfully.");
+                ScChat.SendSuccess(player, "GitHub Actions token encrypted and saved.");
             }
             catch (Exception ex)
             {
-                args.Player.SendErrorMessage($"Failed to encrypt token: {ex.Message}");
+                TShock.Log.Error($"ServerCore: Failed to save GitHub token: {ex}");
+                ScChat.SendError(player, "Could not save the GitHub token. Check the server log.");
             }
         }
 
-        private static void SUpdateCommand(CommandArgs args)
-        {
-            _ = SUpdateCommandAsync(args);
-        }
+        private static void SUpdateCommand(CommandArgs args) =>
+            _ = SUpdateCommandAsync(args.Player, args.Parameters);
 
-        private static async Task SUpdateCommandAsync(CommandArgs args)
+        private static async Task SUpdateCommandAsync(TSPlayer player, IReadOnlyList<string> parameters)
         {
             try
             {
-                if (args.Parameters.Count < 1)
+                if (parameters.Count < 1)
                 {
-                    args.Player.SendErrorMessage("Syntax: /scupdate <url> OR /scupdate --latest");
+                    ScChat.SendError(player, "Syntax: /sc update download <url|--latest>");
                     return;
                 }
 
-                string input = args.Parameters[0];
+                string input = parameters[0];
                 string stagingDir = Path.Combine(TShock.SavePath, "..", "ServerPlugins", "updates");
                 Directory.CreateDirectory(stagingDir);
 
                 if (input == "--latest" || input == "-f")
                 {
-                    args.Player.SendInfoMessage("Downloading the latest public ServerCore release...");
-                    await DownloadLatestReleaseAsync(args.Player);
+                    ScChat.SendHeader(player, "Updater");
+                    player.SendInfoMessage(ScChat.StatusField("Status", "Downloading", ScChat.WarningColor));
+                    player.SendInfoMessage(ScChat.Field("Source", "Latest public release"));
+                    await DownloadLatestReleaseAsync(player);
                     return;
                 }
 
                 string url = input.Trim();
                 if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                {
                     url = "https://" + url;
-                }
 
                 if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uriResult) ||
                     (uriResult.Scheme != Uri.UriSchemeHttp && uriResult.Scheme != Uri.UriSchemeHttps))
                 {
-                    args.Player.SendErrorMessage($"Invalid URL provided: {url}");
+                    ScChat.SendError(player, "Invalid URL. Supply a valid HTTP or HTTPS URL.");
                     return;
                 }
 
                 string fileName = Path.GetFileName(uriResult.AbsolutePath);
-                if (string.IsNullOrEmpty(fileName)) fileName = "update.dll";
-                string tempFilePath = Path.Combine(stagingDir, fileName);
+                if (string.IsNullOrEmpty(fileName))
+                    fileName = "update.dll";
 
-                args.Player.SendInfoMessage("Downloading update...");
+                string tempFilePath = Path.Combine(stagingDir, fileName);
+                ScChat.SendHeader(player, "Updater");
+                player.SendInfoMessage(ScChat.StatusField("Status", "Downloading", ScChat.WarningColor));
+                player.SendInfoMessage(ScChat.Field("Source", uriResult.Host));
+
                 using (HttpClient client = new HttpClient())
                 {
                     byte[] data = await client.GetByteArrayAsync(url);
@@ -320,20 +362,22 @@ namespace ServerCore.Updater
                 {
                     ZipFile.ExtractToDirectory(tempFilePath, stagingDir, true);
                     File.Delete(tempFilePath);
-                    SendPlayerSuccess(args.Player, "ZIP extracted to staging. Restart to apply.");
+                    SendPlayerSuccess(player, "ZIP package staged. Restart the server to apply it.");
                 }
                 else
                 {
                     string targetPath = Path.Combine(stagingDir, "ServerCore.dll");
-                    if (File.Exists(targetPath)) File.Delete(targetPath);
+                    if (File.Exists(targetPath))
+                        File.Delete(targetPath);
+
                     File.Move(tempFilePath, targetPath);
-                    SendPlayerSuccess(args.Player, "Update downloaded. Restart to apply.");
+                    SendPlayerSuccess(player, "ServerCore DLL staged. Restart the server to apply it.");
                 }
             }
             catch (Exception ex)
             {
                 TShock.Log.Error($"ServerCore: Manual update failed: {ex}");
-                SendPlayerError(args.Player, $"Update failed: {ex.Message}");
+                SendPlayerError(player, "Update download failed. Check the server log.");
             }
         }
     }
