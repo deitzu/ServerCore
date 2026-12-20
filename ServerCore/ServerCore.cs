@@ -38,7 +38,6 @@ namespace ServerCore
                 EcoShopModule.Initialize(TShock.DB);
                 TShock.Log.ConsoleInfo("ServerCore: EcoShopModule initialized.");
 
-                // The updater reads its settings from EcoShopModule.Config.
                 UpdateModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: UpdateModule initialized.");
 
@@ -57,12 +56,10 @@ namespace ServerCore
                 TShock.Log.ConsoleInfo("ServerCore: Initializing TaskRunner...");
                 TaskRunner.Initialize();
 
-                // Register Operations Commands
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.MultiRun, "run") { DoLog = false });
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.Send, "send"));
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.ListTasks, "tasks"));
 
-                // Register Moderation Commands
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.BanSearch, "bansearch"));
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.UuidMatch, "uuidmatch"));
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.IpMatch, "ipmatch"));
@@ -89,7 +86,7 @@ namespace ServerCore
 
         private void OnGameUpdate(EventArgs args)
         {
-            // Process up to 5 commands per tick to avoid lag spikes
+            // Limit work per tick.
             int processed = 0;
             while (processed < 5 && _nextTickQueue.TryDequeue(out Action? action))
             {
