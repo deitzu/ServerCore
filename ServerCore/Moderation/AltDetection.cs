@@ -15,8 +15,7 @@ namespace ServerCore.Moderation
         {
             if (player?.Account == null) return;
 
-            // TShock's account manager uses its shared database connection.
-            // Read it on the login hook thread, then perform CPU-only matching in the background.
+            // Keep TShock database access on the login thread.
             var accounts = TShock.UserAccounts.GetUserAccounts();
             if (accounts == null) return;
 
