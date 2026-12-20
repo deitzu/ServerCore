@@ -60,7 +60,7 @@ The goals are to:
 | Permissions | `/sc perms list` | `/sc permissions list`, `/findperm permlist` | `findperms.use` |
 | Operations | `/sc ops run <command1; command2>` | `/sc operations run`, `/run` | `ecoshop.admin.manage` |
 | Operations | `/sc ops tasks` | `/sc operations tasks`, `/tasks` | `ecoshop.admin.manage` |
-| Operations | `/sc ops bc <r,g,b> <message>` | `/sc operations broadcast`, `/send` | `ecoshop.admin.manage` |
+| Operations | `/sc ops bc <r,g,b> <message>` | `/sc ops broadcast`, `/sc operations bc`, `/sc operations broadcast`, `/send` | `ecoshop.admin.manage` |
 | Moderation | `/sc mod ban <query>` | `/sc moderation ban-search`, `/bansearch` | `ecoshop.admin.manage` |
 | Moderation | `/sc mod uuid <player>` | `/sc moderation uuid-match`, `/uuidmatch` | `ecoshop.admin.manage` |
 | Moderation | `/sc mod ip <player>` | `/sc moderation ip-match`, `/ipmatch` | `ecoshop.admin.manage` |
@@ -76,8 +76,8 @@ The goals are to:
 - Preserve every existing command name as a compatibility alias unless a real collision is found.
 - Potential new shortcuts such as `/dcstatus` and `/autoupdate` are optional; do not add them without checking the server's registered commands first.
 - The legacy `/shop` name is overloaded: no arguments lists public ranks, `info` shows a rank, and the remaining subcommands are administrative. Canonical routes separate those intents; the legacy command and its `/ranks` alias remain registered.
-- The current `/sc run` help entry is inaccurate: the implementation registers `/run` as a separate command. The canonical route above fixes the documentation mismatch.
-- `/sc` dispatches through the generic router. General, Economy, Shop, Groups, and Permissions routes are migrated locally; Operations, Moderation, Discord, and updater routes remain to be migrated.
+- Legacy `/run`, `/tasks`, and `/send` remain separate TShock commands. Their canonical equivalents are namespaced under `/sc ops`.
+- `/sc` dispatches through the generic router. General, Economy, Shop, Groups, Permissions, and Operations routes are migrated locally; Moderation, Discord, and updater routes remain to be migrated.
 
 ## Permission and security invariants
 
@@ -160,10 +160,10 @@ Rules:
 
 ### Operations
 
-- `/run` queues commands for later execution but reports `Executed N commands` immediately. This is a timing/accuracy issue: the message should say they were queued, or completion reporting should wait until all queued actions finish.
-- The current count can include empty segments caused by repeated/trailing semicolons; count only non-empty parsed commands.
-- `/tasks` should show task name, enabled state, command, interval, and last run as separate fields.
-- `/send` is a server-wide broadcast. Keep its message body and chosen RGB color untouched; only style local validation/confirmation if one is added.
+- Implemented: canonical routes `/sc ops run`, `/sc ops tasks`, and `/sc ops bc` use the existing `ecoshop.admin.manage` permission. Longer `/sc operations ...` forms and legacy `/run`, `/tasks`, and `/send` remain available.
+- `/run` now reports the number of non-empty commands queued, not commands already executed. Empty segments from repeated or trailing semicolons are ignored.
+- `/tasks` shows task name, enabled state, command, interval, and last run as separate fields.
+- `/send` remains a server-wide broadcast. Its message body and chosen RGB color are passed through unchanged; only local validation errors use the ServerCore theme.
 
 ### Moderation
 
@@ -192,7 +192,7 @@ Work in small, independently testable steps. Do not mass-rename every command or
 3. **Economy — implemented locally:** compact `eco` routes (`bal`, `pay`, `lb`, `admin`) use shared handlers, themed output, and the existing permission nodes. Longer route spellings remain aliases. Build/test validation is still pending.
 4. **Shop — implemented locally:** public list/info/buy and admin actions use separate canonical routes; legacy `/shop` syntax remains registered. Build/test validation is pending.
 5. **Groups and permissions — implemented locally:** group grant/revoke/list and permission find/list use canonical routes, preserve legacy commands and permission nodes, and use themed output. Build/test validation is pending.
-6. **Operations:** migrate run/tasks/broadcast and correct the queued-vs-executed message semantics.
+6. **Operations — implemented locally:** run/tasks/broadcast use canonical routes, preserve legacy commands and permission nodes, and report queued command counts accurately. Build/test validation is pending.
 7. **Moderation:** migrate ban-search and UUID/IP matching.
 8. **Discord and updater:** migrate link/token/status and update/download/token routes; retain sensitive-command log suppression.
 9. **Final audit:** update README and developer docs, test every canonical route and alias, check permission parity and command collisions, and run the full CI suite.

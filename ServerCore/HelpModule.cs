@@ -65,9 +65,9 @@ namespace ServerCore
             SendCommand(player, "/link", "Generate a Discord account-link code.");
 
             player.SendInfoMessage(ScChat.Section("Operations"));
-            SendCommand(player, "/run <cmd1; cmd2>", "Queue multiple commands.");
-            SendCommand(player, "/tasks", "List scheduled task status.");
-            SendCommand(player, "/send <r,g,b> <message>", "Broadcast a message with the given color.");
+            SendCommand(player, "/sc ops run <cmd1; cmd2>", "Queue multiple commands. Legacy: /run.");
+            SendCommand(player, "/sc ops tasks", "List scheduled task status. Legacy: /tasks.");
+            SendCommand(player, "/sc ops bc <r,g,b> <message>", "Broadcast a message with the given color. Legacy: /send.");
 
             player.SendInfoMessage(ScChat.Section("Permissions"));
             SendCommand(player, "/sc perms find <command>", "Look up command permissions. Legacy: /findperm <command>.");
