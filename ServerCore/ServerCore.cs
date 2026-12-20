@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Terraria;
 using TerrariaApi.Server;
 using TShockAPI;
+using TShockAPI.Hooks;
 using ServerCore.Economy;
 using ServerCore.Permissions;
 using ServerCore.Groups;
@@ -16,9 +17,9 @@ namespace ServerCore
     public class ServerCore : TerrariaPlugin
     {
         public override string Name => "ServerCore";
-        public override string Author => "Gemini CLI, darynx";
-        public override string Description => "Core server management utilities for Economy, Groups, and Permissions.";
-        public override Version Version => new Version(1, 0, 4);
+        public override string Author => "deitzu";
+        public override string Description => "Server-side economy, permissions, moderation, operations, and Discord utilities.";
+        public override Version Version => new Version(1, 0, 5);
 
         private static readonly ConcurrentQueue<Action> _nextTickQueue = new ConcurrentQueue<Action>();
 
@@ -31,42 +32,39 @@ namespace ServerCore
             TShock.Log.ConsoleInfo("ServerCore: Starting module initialization...");
             try
             {
-                // Initialize Modules
                 EncryptionHelper.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: EncryptionHelper initialized.");
-                
-                UpdateModule.Initialize(); 
-                TShock.Log.ConsoleInfo("ServerCore: UpdateModule initialized.");
-                
+
                 EcoShopModule.Initialize(TShock.DB);
                 TShock.Log.ConsoleInfo("ServerCore: EcoShopModule initialized.");
-                
+
+                UpdateModule.Initialize();
+                TShock.Log.ConsoleInfo("ServerCore: UpdateModule initialized.");
+
                 FindPermsModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: FindPermsModule initialized.");
-                
+
                 EasyGroupModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: EasyGroupModule initialized.");
-                
+
                 HelpModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: HelpModule initialized.");
-                
+
                 TShock.Log.ConsoleInfo("ServerCore: Starting DiscordModule...");
                 DiscordModule.Initialize();
 
                 TShock.Log.ConsoleInfo("ServerCore: Initializing TaskRunner...");
                 TaskRunner.Initialize();
 
-                // Register Operations Commands
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.MultiRun, "run") { DoLog = false });
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.Send, "send"));
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", OperationCommands.ListTasks, "tasks"));
 
-                // Register Moderation Commands
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.BanSearch, "bansearch"));
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.UuidMatch, "uuidmatch"));
                 TShockAPI.Commands.ChatCommands.Add(new Command("ecoshop.admin.manage", BanCommands.IpMatch, "ipmatch"));
 
-                ServerApi.Hooks.NetGreetPlayer.Register(this, (args) => AltDetection.OnJoin(TShock.Players[args.Who]));
+                PlayerHooks.PlayerPostLogin += OnPlayerPostLogin;
             }
             catch (Exception ex)
             {
@@ -76,6 +74,11 @@ namespace ServerCore
             ServerApi.Hooks.GameUpdate.Register(this, OnGameUpdate);
         }
 
+        private void OnPlayerPostLogin(PlayerPostLoginEventArgs args)
+        {
+            AltDetection.OnJoin(args.Player);
+        }
+
         public static void NextTick(Action action)
         {
             _nextTickQueue.Enqueue(action);
@@ -83,7 +86,7 @@ namespace ServerCore
 
         private void OnGameUpdate(EventArgs args)
         {
-            // Process up to 5 commands per tick to avoid lag spikes
+            // Limit work per tick.
             int processed = 0;
             while (processed < 5 && _nextTickQueue.TryDequeue(out Action? action))
             {
@@ -103,9 +106,12 @@ namespace ServerCore
         {
             if (disposing)
             {
-                ServerApi.Hooks.NetGreetPlayer.Deregister(this, (args) => AltDetection.OnJoin(TShock.Players[args.Who]));
+                PlayerHooks.PlayerPostLogin -= OnPlayerPostLogin;
                 ServerApi.Hooks.GameUpdate.Deregister(this, OnGameUpdate);
+                UpdateModule.Dispose();
+                TaskRunner.Dispose();
                 DiscordModule.Shutdown().Wait();
+                while (_nextTickQueue.TryDequeue(out _)) { }
             }
             base.Dispose(disposing);
         }

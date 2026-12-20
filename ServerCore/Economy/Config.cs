@@ -48,19 +48,24 @@ namespace ServerCore.Economy
             string path = Path.Combine(TShock.SavePath, "ecoshop.json");
             if (!File.Exists(path))
             {
-                var config = new EcoConfig();
-                // Add default example ranks only for first-time creation
-                config.Ranks.Add(new RankItem { GroupName = "vip", DisplayName = "VIP", Price = 1000 });
-                config.Ranks.Add(new RankItem { GroupName = "mvp", DisplayName = "MVP+", Price = 5000 });
+                var firstTimeConfig = new EcoConfig();
+                firstTimeConfig.Ranks.Add(new RankItem { GroupName = "vip", DisplayName = "VIP", Price = 1000 });
+                firstTimeConfig.Ranks.Add(new RankItem { GroupName = "mvp", DisplayName = "MVP+", Price = 5000 });
                 
-                // Add default scheduled tasks
-                config.ScheduledTasks.Add(new ScheduledTask { Name = "AutoSave", Command = "save", Interval = "1h", Enabled = true });
-                config.ScheduledTasks.Add(new ScheduledTask { Name = "Broadcast", Command = "send 255,255,255 This is a scheduled broadcast.", Interval = "24h", Enabled = false });
+                firstTimeConfig.ScheduledTasks.Add(new ScheduledTask { Name = "AutoSave", Command = "save", Interval = "1h", Enabled = true });
+                firstTimeConfig.ScheduledTasks.Add(new ScheduledTask { Name = "Broadcast", Command = "send 255,255,255 This is a scheduled broadcast.", Interval = "24h", Enabled = false });
 
-                File.WriteAllText(path, JsonConvert.SerializeObject(config, Formatting.Indented));
-                return config;
+                File.WriteAllText(path, JsonConvert.SerializeObject(firstTimeConfig, Formatting.Indented));
+                return firstTimeConfig;
             }
-            return JsonConvert.DeserializeObject<EcoConfig>(File.ReadAllText(path)) ?? new EcoConfig();
+            var config = JsonConvert.DeserializeObject<EcoConfig>(File.ReadAllText(path)) ?? new EcoConfig();
+            config.Ranks = config.Ranks?.Where(rank => rank != null).ToList() ?? new List<RankItem>();
+            config.ScheduledTasks = config.ScheduledTasks?.Where(task => task != null).ToList() ?? new List<ScheduledTask>();
+            config.Logging ??= new LoggingConfig();
+            config.DiscordCommandPrefix = string.IsNullOrEmpty(config.DiscordCommandPrefix) ? "/" : config.DiscordCommandPrefix;
+            config.GitHubToken ??= "";
+            config.DiscordToken ??= "";
+            return config;
         }
 
         public void Write()

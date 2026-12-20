@@ -21,7 +21,7 @@ The project is organized into the following namespaces:
 ### 1. Database Persistence (`Database.cs`)
 The plugin utilizes TShock's integrated database abstraction to manage player balances and Discord account links.
 - **Tables**: `EcoShop_Balances`, `Discord_Links`, `Discord_Verify`.
-- **Threading**: Database queries are performed synchronously but should be called from asynchronous contexts where possible to avoid blocking the main game thread.
+- **Threading**: Database queries are performed synchronously. Keep database work serialized on the server thread unless the underlying TShock database provider explicitly supports concurrent access.
 
 ### 2. Security & Encryption (`EncryptionHelper.cs`)
 Sensitive credentials (GitHub PAT and Discord Bot Token) are protected using AES-256 (CBC mode) symmetric encryption.
@@ -34,16 +34,20 @@ Because Discord events and background timers run on separate threads, any logic 
 
 ### 4. Remote Command Execution (`DiscordPlayer.cs`)
 Remote commands from Discord are executed by a "virtual" player that inherits from `TSPlayer`.
-- **Output Redirection**: Overrides the `SendMessage` methods to redirect output back to the specific Discord channel asynchronously, avoiding deadlocks or server hangs.
+- **Output Redirection**: Overrides the `SendMessage` methods to redirect output back to the specific Discord channel asynchronously.
+
+## Archived standalone projects
+
+`EasyGroup/`, `EcoShop/`, and `FindPerms/` are historical standalone snapshots. Their active implementations are maintained under `ServerCore/Groups/`, `ServerCore/Economy/`, and `ServerCore/Permissions/`, respectively. They are intentionally excluded from the main build and CI workflow; do not use their project files for current deployments.
 
 ## Development Workflow
 
 ### Build Environment
-- **SDK**: .NET 9.0
-- **Dependencies**: TShock 6.1.0, Discord.Net 3.17.1, Newtonsoft.Json.
+- **SDK / Runtime**: .NET 9.0 (required by the current TShock host runtime).
+- **Dependencies**: TShock 6.2.1, Discord.Net 3.20.2, Newtonsoft.Json.
 
 ### Continuous Integration
-The project uses GitHub Actions (`.github/workflows/dotnet-build.yml`) to automatically compile the plugin and its dependencies upon every push to the `main` branch. Artifacts are uploaded as ZIP files containing:
+The project uses GitHub Actions (`.github/workflows/dotnet-build.yml`) to restore dependencies, run the test project, and build the plugin on pushes to `main` and pull requests targeting `main`. Artifacts are uploaded as ZIP files containing:
 - `ServerCore.dll`
 - `Discord.Net.*.dll`
 - Required Microsoft Extension libraries.

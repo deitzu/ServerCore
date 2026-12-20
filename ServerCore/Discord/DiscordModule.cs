@@ -16,7 +16,6 @@ namespace ServerCore.Discord
         public static void Initialize()
         {
             TShock.Log.ConsoleInfo("ServerCore (Discord): Initializing module...");
-            // Always Register In-Game Commands first
             TShockAPI.Commands.ChatCommands.Add(new Command("servercore.user", LinkCommand, "link")
             {
                 HelpText = "Generates a code to link your Discord account."
@@ -24,7 +23,8 @@ namespace ServerCore.Discord
 
             TShockAPI.Commands.ChatCommands.Add(new Command("servercore.admin", SetDiscordTokenCommand, "setdiscordtoken")
             {
-                HelpText = "Sets and encrypts the Discord bot token."
+                HelpText = "Sets and encrypts the Discord bot token.",
+                DoLog = false
             });
 
             if (!EcoShopModule.Config.DiscordEnabled)
@@ -41,7 +41,6 @@ namespace ServerCore.Discord
             }
 
             TShock.Log.ConsoleInfo("ServerCore (Discord): Starting background connection task...");
-            // Start the bot in a background task to avoid blocking and capture errors
             Task.Run(async () =>
             {
                 try
@@ -91,7 +90,6 @@ namespace ServerCore.Discord
         {
             if (message.Author.IsBot) return;
 
-            // Handle Direct Messages for Linking
             if (message.Channel is IDMChannel)
             {
                 if (message.Content.StartsWith("!link "))
@@ -101,7 +99,6 @@ namespace ServerCore.Discord
                 return;
             }
 
-            // Handle Channel Commands
             if (message.Channel.Id == EcoShopModule.Config.DiscordChannelId)
             {
                 if (message.Content.StartsWith(EcoShopModule.Config.DiscordCommandPrefix))
@@ -111,58 +108,88 @@ namespace ServerCore.Discord
             }
         }
 
-        private static async Task HandleLinkCode(SocketMessage message)
+        private static Task HandleLinkCode(SocketMessage message)
         {
-            string code = message.Content.Substring(6).Trim();
-            int accountId = EcoShopModule.DB.GetAccountByCode(code);
-
-            if (accountId == -1)
-            {
-                await message.Channel.SendMessageAsync(":x: Invalid or expired link code.");
-                return;
-            }
-
-            EcoShopModule.DB.LinkAccount(message.Author.Id, accountId);
-            EcoShopModule.DB.RemoveVerificationCode(accountId);
-            await message.Channel.SendMessageAsync(":white_check_mark: Your Discord account has been successfully linked to your TShock account!");
-        }
-
-        private static async Task HandleDiscordCommand(SocketMessage message)
-        {
-            int accountId = EcoShopModule.DB.GetLinkedAccount(message.Author.Id);
-            if (accountId == -1)
-            {
-                await message.Channel.SendMessageAsync(":x: Your Discord account is not linked. Use `/link` in-game to start.");
-                return;
-            }
-
-            var user = TShock.UserAccounts.GetUserAccountByID(accountId);
-            if (user == null)
-            {
-                await message.Channel.SendMessageAsync(":x: Linked TShock account not found.");
-                return;
-            }
-
-            string commandText = message.Content.Substring(EcoShopModule.Config.DiscordCommandPrefix.Length);
-            
-            // Execute command using virtual player
-            var discordPlayer = new DiscordPlayer(user.Name, user, message.Channel);
-            
-            // Execute on main thread to be safe with TShock/Terraria
             ServerCore.NextTick(() =>
             {
                 try
                 {
+                    string code = message.Content.Substring(6).Trim();
+                    int accountId = EcoShopModule.DB.GetAccountByCode(code);
+
+                    if (accountId == -1)
+                    {
+                        Reply(message, ":x: Invalid or expired link code.");
+                        return;
+                    }
+
+                    EcoShopModule.DB.LinkAccount(message.Author.Id, accountId);
+                    EcoShopModule.DB.RemoveVerificationCode(accountId);
+                    Reply(message, ":white_check_mark: Your Discord account has been successfully linked to your TShock account!");
+                }
+                catch (Exception ex)
+                {
+                    TShock.Log.Error($"ServerCore (Discord): Account linking failed: {ex}");
+                    Reply(message, ":x: Account linking failed. Please try again later.");
+                }
+            });
+
+            return Task.CompletedTask;
+        }
+
+        private static Task HandleDiscordCommand(SocketMessage message)
+        {
+            ServerCore.NextTick(() =>
+            {
+                try
+                {
+                    int accountId = EcoShopModule.DB.GetLinkedAccount(message.Author.Id);
+                    if (accountId == -1)
+                    {
+                        Reply(message, ":x: Your Discord account is not linked. Use `/link` in-game to start.");
+                        return;
+                    }
+
+                    var user = TShock.UserAccounts.GetUserAccountByID(accountId);
+                    if (user == null)
+                    {
+                        Reply(message, ":x: Linked TShock account not found.");
+                        return;
+                    }
+
+                    string commandText = message.Content.Substring(EcoShopModule.Config.DiscordCommandPrefix.Length);
+                    var discordPlayer = new DiscordPlayer(user.Name, user, message.Channel);
+
                     if (!TShockAPI.Commands.HandleCommand(discordPlayer, "/" + commandText))
                     {
-                        message.Channel.SendMessageAsync(":question: Command not found or execution failed.");
+                        Reply(message, ":question: Command not found or execution failed.");
                     }
                 }
                 catch (Exception ex)
                 {
                     TShock.Log.Error($"ServerCore (Discord): Command error: {ex}");
+                    Reply(message, ":x: Command execution failed.");
                 }
             });
+
+            return Task.CompletedTask;
+        }
+
+        private static void Reply(SocketMessage message, string content)
+        {
+            _ = SendDiscordMessageAsync(message.Channel, content);
+        }
+
+        private static async Task SendDiscordMessageAsync(IMessageChannel channel, string content)
+        {
+            try
+            {
+                await channel.SendMessageAsync(content).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                TShock.Log.Error($"ServerCore (Discord): Failed to send response: {ex.Message}");
+            }
         }
 
         private static void LinkCommand(CommandArgs args)
@@ -173,7 +200,7 @@ namespace ServerCore.Discord
                 return;
             }
 
-            string code = new Random().Next(100000, 999999).ToString();
+            string code = System.Security.Cryptography.RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             EcoShopModule.DB.SetVerificationCode(args.Player.Account.ID, code, DateTime.UtcNow.AddMinutes(10));
 
             args.Player.SendInfoMessage("--- Discord Account Linking ---");

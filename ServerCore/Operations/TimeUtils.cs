@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace ServerCore.Operations
 {
@@ -6,18 +7,52 @@ namespace ServerCore.Operations
     {
         public static TimeSpan ParseInterval(string input)
         {
-            if (string.IsNullOrEmpty(input)) return TimeSpan.Zero;
-            char unit = input[input.Length - 1];
-            if (!double.TryParse(input.Substring(0, input.Length - 1), out double value)) return TimeSpan.Zero;
+            return TryParseInterval(input, out TimeSpan interval)
+                ? interval
+                : TimeSpan.Zero;
+        }
 
-            return unit switch
+        public static bool TryParseInterval(string? input, out TimeSpan interval)
+        {
+            interval = TimeSpan.Zero;
+            if (string.IsNullOrWhiteSpace(input) || input.Length < 2)
             {
-                's' => TimeSpan.FromSeconds(value),
-                'm' => TimeSpan.FromMinutes(value),
-                'h' => TimeSpan.FromHours(value),
-                'd' => TimeSpan.FromDays(value),
-                _ => TimeSpan.Zero
-            };
+                return false;
+            }
+
+            char unit = char.ToLowerInvariant(input[^1]);
+            string number = input[..^1].Trim();
+
+            if (!double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+                || !double.IsFinite(value)
+                || value <= 0)
+            {
+                return false;
+            }
+
+            try
+            {
+                interval = unit switch
+                {
+                    's' => TimeSpan.FromSeconds(value),
+                    'm' => TimeSpan.FromMinutes(value),
+                    'h' => TimeSpan.FromHours(value),
+                    'd' => TimeSpan.FromDays(value),
+                    _ => TimeSpan.Zero
+                };
+
+                return interval > TimeSpan.Zero;
+            }
+            catch (OverflowException)
+            {
+                interval = TimeSpan.Zero;
+                return false;
+            }
+            catch (ArgumentException)
+            {
+                interval = TimeSpan.Zero;
+                return false;
+            }
         }
     }
 }

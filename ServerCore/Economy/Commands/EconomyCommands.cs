@@ -15,7 +15,6 @@ namespace ServerCore.Economy.Commands
                 return;
             }
 
-            // Check own balance if no parameters
             if (args.Parameters.Count == 0)
             {
                 if (args.Player.Account == null)
@@ -29,7 +28,6 @@ namespace ServerCore.Economy.Commands
                 return;
             }
 
-            // Check other player's balance
             string targetName = args.Parameters[0];
             var user = TShock.UserAccounts.GetUserAccountByName(targetName);
             if (user == null)
@@ -117,6 +115,13 @@ namespace ServerCore.Economy.Commands
                 return;
             }
 
+            int targetBalance = EcoShopModule.DB.GetBalance(target.Account.ID, EcoShopModule.Config.DefaultBalance);
+            if ((long)targetBalance + amount > int.MaxValue)
+            {
+                args.Player.SendErrorMessage("The target balance would exceed the supported maximum.");
+                return;
+            }
+
             EcoShopModule.DB.UpdateBalance(args.Player.Account.ID, -amount);
             EcoShopModule.DB.UpdateBalance(target.Account.ID, amount);
 
@@ -164,6 +169,24 @@ namespace ServerCore.Economy.Commands
                 return;
             }
 
+            if ((subCommand == "give" || subCommand == "take") && amount <= 0)
+            {
+                args.Player.SendErrorMessage("Give and take amounts must be positive.");
+                return;
+            }
+
+            if (subCommand == "set" && amount < 0)
+            {
+                args.Player.SendErrorMessage("Balance cannot be negative.");
+                return;
+            }
+
+            if (subCommand != "give" && subCommand != "take" && subCommand != "set")
+            {
+                args.Player.SendErrorMessage("Invalid subcommand! Use: give, take, set, reload");
+                return;
+            }
+
             var user = TShock.UserAccounts.GetUserAccountByName(targetName);
             if (user == null)
             {
@@ -174,17 +197,31 @@ namespace ServerCore.Economy.Commands
             switch (subCommand)
             {
                 case "give":
-                    EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance); // Ensure user exists in table
+                {
+                    int currentBalance = EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance);
+                    if ((long)currentBalance + amount > int.MaxValue)
+                    {
+                        args.Player.SendErrorMessage("The resulting balance would exceed the supported maximum.");
+                        return;
+                    }
                     EcoShopModule.DB.UpdateBalance(user.ID, amount);
                     args.Player.SendSuccessMessage($"Gave {EcoShopModule.FormatCurrency(amount)} to {user.Name}.");
                     break;
+                }
                 case "take":
-                    EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance); // Ensure user exists in table
+                {
+                    int balanceBeforeTake = EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance);
+                    if ((long)balanceBeforeTake - amount < int.MinValue)
+                    {
+                        args.Player.SendErrorMessage("The resulting balance would be below the supported minimum.");
+                        return;
+                    }
                     EcoShopModule.DB.UpdateBalance(user.ID, -amount);
                     args.Player.SendSuccessMessage($"Took {EcoShopModule.FormatCurrency(amount)} from {user.Name}.");
                     break;
+                }
                 case "set":
-                    EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance); // Ensure user exists in table
+                    EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance); // Create the balance row if needed.
                     EcoShopModule.DB.SetBalance(user.ID, amount);
                     args.Player.SendSuccessMessage($"Set {user.Name}'s balance to {EcoShopModule.FormatCurrency(amount)}.");
                     break;

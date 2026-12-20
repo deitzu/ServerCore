@@ -29,13 +29,13 @@ namespace ServerCore.Economy
                 new SqlColumn("Expiry", MySqlDbType.Text)));
 
             sqlCreator.EnsureTableStructure(new SqlTable("Scheduled_Tasks",
-                new SqlColumn("TaskID", MySqlDbType.Text) { Primary = true },
+                new SqlColumn("TaskID", MySqlDbType.VarChar, 191) { Primary = true },
                 new SqlColumn("LastRunTime", MySqlDbType.Text)));
         }
 
         public void LinkAccount(ulong discordId, int accountId)
         {
-            _db.Query("INSERT OR REPLACE INTO Discord_Links (DiscordID, AccountID) VALUES (@0, @1)", (long)discordId, accountId);
+            _db.Query("REPLACE INTO Discord_Links (DiscordID, AccountID) VALUES (@0, @1)", (long)discordId, accountId);
         }
 
         public int GetLinkedAccount(ulong discordId)
@@ -52,7 +52,7 @@ namespace ServerCore.Economy
 
         public void SetVerificationCode(int accountId, string code, DateTime expiry)
         {
-            _db.Query("INSERT OR REPLACE INTO Discord_Verify (AccountID, Code, Expiry) VALUES (@0, @1, @2)", 
+            _db.Query("REPLACE INTO Discord_Verify (AccountID, Code, Expiry) VALUES (@0, @1, @2)", 
                 accountId, code, expiry.ToString("o"));
         }
 
@@ -91,7 +91,7 @@ namespace ServerCore.Economy
 
         public void UpdateLastRunTime(string taskId, DateTime time)
         {
-            _db.Query("INSERT OR REPLACE INTO Scheduled_Tasks (TaskID, LastRunTime) VALUES (@0, @1)", taskId, time.ToString("o"));
+            _db.Query("REPLACE INTO Scheduled_Tasks (TaskID, LastRunTime) VALUES (@0, @1)", taskId, time.ToString("o"));
         }
 
         public int GetBalance(int accountId, int defaultBalance)
@@ -104,7 +104,6 @@ namespace ServerCore.Economy
                 }
             }
 
-            // If user not in table, insert with default balance
             _db.Query("INSERT INTO EcoShop_Balances (AccountID, Balance) VALUES (@0, @1)", accountId, defaultBalance);
             return defaultBalance;
         }
