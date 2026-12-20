@@ -254,18 +254,18 @@ namespace ServerCore.Discord
 
                     if (accountId == -1)
                     {
-                        Reply(message, ":x: Invalid or expired link code.");
+                        Reply(message, "**[ERROR]** Invalid or expired link code.");
                         return;
                     }
 
                     EcoShopModule.DB.LinkAccount(message.Author.Id, accountId);
                     EcoShopModule.DB.RemoveVerificationCode(accountId);
-                    Reply(message, ":white_check_mark: Your Discord account has been successfully linked to your TShock account!");
+                    Reply(message, "**[OK]** Your Discord account has been linked to your TShock account.");
                 }
                 catch (Exception ex)
                 {
                     TShock.Log.Error($"ServerCore (Discord): Account linking failed: {ex}");
-                    Reply(message, ":x: Account linking failed. Please try again later.");
+                    Reply(message, "**[ERROR]** Account linking failed. Please try again later.");
                 }
             });
 
@@ -297,7 +297,12 @@ namespace ServerCore.Discord
             {
                 var queueDelay = Stopwatch.GetElapsedTime(receivedAt);
                 var executionStarted = Stopwatch.GetTimestamp();
-                var commandName = "(unknown)";
+                var prefix = EcoShopModule.Config.DiscordCommandPrefix;
+                var commandText = message.Content.Substring(prefix.Length).Trim();
+                var command = "/" + commandText;
+                var commandName = commandText.Split(' ', 2)[0];
+                DiscordPlayer? discordPlayer = null;
+                var fallbackOutput = new List<DiscordOutputEntry>();
 
                 lock (_statusLock)
                 {
@@ -313,34 +318,54 @@ namespace ServerCore.Discord
                     int accountId = EcoShopModule.DB.GetLinkedAccount(message.Author.Id);
                     if (accountId == -1)
                     {
-                        Reply(message, ":x: Your Discord account is not linked. Use `/link` in-game to start.");
+                        fallbackOutput.Add(new DiscordOutputEntry(
+                            DiscordOutputKind.Error,
+                            "Your Discord account is not linked. Use /link in-game to start."));
                         return;
                     }
 
                     var user = TShock.UserAccounts.GetUserAccountByID(accountId);
                     if (user == null)
                     {
-                        Reply(message, ":x: Linked TShock account not found.");
+                        fallbackOutput.Add(new DiscordOutputEntry(
+                            DiscordOutputKind.Error,
+                            "Linked TShock account not found."));
                         return;
                     }
 
-                    string commandText = message.Content.Substring(EcoShopModule.Config.DiscordCommandPrefix.Length);
-                    commandName = commandText.Split(' ', 2)[0];
-                    var discordPlayer = new DiscordPlayer(user.Name, user, message.Channel);
+                    discordPlayer = new DiscordPlayer(user.Name, user, message.Channel);
 
-                    if (!TShockAPI.Commands.HandleCommand(discordPlayer, "/" + commandText))
-                    {
-                        Reply(message, ":question: Command not found or execution failed.");
-                    }
+                    if (!TShockAPI.Commands.HandleCommand(discordPlayer, command))
+                        discordPlayer.SendErrorMessage("Command not found or execution failed.");
                 }
                 catch (Exception ex)
                 {
                     TShock.Log.Error($"ServerCore (Discord): Command error: {ex}");
-                    Reply(message, ":x: Command execution failed.");
+                    if (discordPlayer != null)
+                        discordPlayer.SendErrorMessage("Command execution failed.");
+                    else
+                        fallbackOutput.Add(new DiscordOutputEntry(
+                            DiscordOutputKind.Error,
+                            "Command execution failed."));
                 }
                 finally
                 {
                     var executionTime = Stopwatch.GetElapsedTime(executionStarted);
+                    if (discordPlayer != null)
+                    {
+                        _ = discordPlayer.SendOutputAsync(message.Author.Username, command, executionTime);
+                    }
+                    else
+                    {
+                        var messages = DiscordOutputFormatter.FormatCommandOutput(
+                            message.Author.Username,
+                            command,
+                            executionTime,
+                            fallbackOutput);
+
+                        _ = SendDiscordMessagesAsync(message.Channel, messages);
+                    }
+
                     lock (_statusLock)
                     {
                         if (_lastCommandMessageId == message.Id)
@@ -403,6 +428,12 @@ namespace ServerCore.Discord
             {
                 TShock.Log.Error($"ServerCore (Discord): Failed before sending response: {ex}");
             }
+        }
+
+        internal static async Task SendDiscordMessagesAsync(IMessageChannel channel, IReadOnlyList<string> messages)
+        {
+            foreach (string message in messages)
+                await SendDiscordMessageAsync(channel, message).ConfigureAwait(false);
         }
 
         private static void LinkCommand(CommandArgs args)
