@@ -26,18 +26,17 @@ namespace ServerCore.Moderation
                     var allAccounts = TShock.UserAccounts.GetUserAccounts();
                     if (allAccounts == null) return;
 
-                    // Check for UUID matches with safety
-                    var uuidMatches = allAccounts.Where(a => 
-                        a != null && 
-                        !string.IsNullOrEmpty(a.UUID) && 
-                        a.UUID == playerUuid && 
+                    var uuidMatches = allAccounts.Where(a =>
+                        a != null &&
+                        !string.IsNullOrEmpty(a.UUID) &&
+                        a.UUID == playerUuid &&
                         a.ID != playerAccountId).ToList();
 
                     if (uuidMatches.Count > 0)
                     {
                         string names = string.Join(", ", uuidMatches.Select(a => a.Name));
                         string alert = $"Player {playerName} matches UUID with: {names}";
-                        
+
                         ServerCore.NextTick(() => {
                             foreach (var p in TShock.Players.Where(p => p != null && p.Active && p.HasPermission("ecoshop.admin.manage")))
                             {
@@ -47,11 +46,9 @@ namespace ServerCore.Moderation
                         LogService.Log(LogCategory.Security, alert);
                     }
 
-                    // Check for IP matches with safety
-                    var ipMatches = allAccounts.Where(a => 
-                        a != null && 
-                        a.KnownIps != null && 
-                        a.KnownIps.Contains(playerIp) && 
+                    var ipMatches = allAccounts.Where(a =>
+                        a != null &&
+                        IpUtils.Contains(a.KnownIps, playerIp) &&
                         a.ID != playerAccountId).ToList();
 
                     if (ipMatches.Count > 0)
@@ -59,7 +56,7 @@ namespace ServerCore.Moderation
                         string names = string.Join(", ", ipMatches.Select(a => a.Name));
                         string alert = $"Player {playerName} matches IP with: {names}";
                         TShock.Log.ConsoleInfo($"ServerCore: {alert}");
-                        
+
                         ServerCore.NextTick(() => {
                             foreach (var p in TShock.Players.Where(p => p != null && p.Active && p.HasPermission("ecoshop.admin.manage")))
                             {
