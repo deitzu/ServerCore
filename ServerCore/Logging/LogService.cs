@@ -34,7 +34,7 @@ namespace ServerCore.Logging
                         var channel = await bot.GetChannelAsync(channelId) as IMessageChannel;
                         if (channel != null)
                         {
-                            await channel.SendMessageAsync($"**[{category}]** {message}");
+                            await DiscordModule.SendDiscordMessageAsync(channel, $"**[{category}]** {message}");
                         }
                     }
                 } catch { /* Ignore logging failures */ }

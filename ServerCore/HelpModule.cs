@@ -1,4 +1,5 @@
 using TShockAPI;
+using ServerCore.Discord;
 
 namespace ServerCore
 {
@@ -14,6 +15,25 @@ namespace ServerCore
 
         private static void ServerCoreHelp(CommandArgs args)
         {
+            if (args.Parameters.Count > 0 && args.Parameters[0].Equals("discord", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!args.Player.HasPermission("servercore.admin"))
+                {
+                    args.Player.SendErrorMessage("You do not have permission to view Discord status.");
+                    return;
+                }
+
+                if (args.Parameters.Count == 2 && args.Parameters[1].Equals("status", StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (string line in DiscordModule.GetStatusLines())
+                        args.Player.SendInfoMessage(line);
+                    return;
+                }
+
+                args.Player.SendErrorMessage("Syntax: /sc discord status");
+                return;
+            }
+
             if (args.Parameters.Count >= 2 && args.Parameters[0].ToLower() == "autoupdate")
             {
                 if (!args.Player.HasPermission("servercore.admin"))
@@ -57,6 +77,7 @@ namespace ServerCore
             args.Player.SendInfoMessage("  /egroup <addcommand|delcommand|listcommand> <group> [cmd] - Manage groups.");
             args.Player.SendInfoMessage("  /shop <add|del|setprice|setname|setgroup|list|clear> - Shop editor.");
             args.Player.SendInfoMessage("  /sc autoupdate <on|off> - Toggle background updates (requires a GitHub PAT).");
+            args.Player.SendInfoMessage("  /sc discord status - View Discord gateway and command timing status (admin).");
             args.Player.SendInfoMessage("  /scupdate <url|--latest> - Download a URL or the latest public release (no GitHub PAT needed).");
             args.Player.SendInfoMessage("  /settoken <token> - Set the GitHub PAT for background auto-updates only.");
             args.Player.SendInfoMessage("  /setdiscordtoken <token> - Encrypt Discord token.");

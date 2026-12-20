@@ -106,6 +106,7 @@ these commands require `ecoshop.admin.manage`.
 |---|---|---|
 | `/servercore`, `/sc` | `servercore.help` | shows the ServerCore command list. |
 | `/sc autoupdate <on|off>` | `servercore.help` and `servercore.admin` | enables or disables periodic update checks. |
+| `/sc discord status` | `servercore.help` and `servercore.admin` | shows Discord connection state, gateway latency, and recent command timing. |
 | `/scupdate <url|--latest>` | `servercore.admin` | downloads a DLL/ZIP URL or the latest public GitHub Release to the staging directory. alias: `/supdate`. No PAT is needed for manual updates; `-f` remains a legacy alias for `--latest`. |
 | `/settoken <token>` | `servercore.admin` | saves the GitHub PAT, used only by background automatic updates. Requires Actions read access. |
 | `/setdiscordtoken <token>` | `servercore.admin` | saves the Discord bot token and enables the Discord module. |
@@ -194,6 +195,8 @@ keep the key file with the server data and do not publish it. without that key, 
 7. send the bot a direct message containing `!link <code>`. the code expires after 10 minutes.
 
 after linking, send commands in the configured channel using the prefix from `DiscordCommandPrefix` (default: `/`). commands run as the linked TShock account, so that account's group permissions apply.
+
+if TShock hibernates when no players are online, add `-forceupdate` to the server startup arguments. this keeps the game loop running so queued Discord commands can execute while the server is empty. some managed hosts do not expose custom startup arguments; use their equivalent Force Update setting or ask the provider to enable it. the trade-off is additional CPU usage while the server is empty.
 
 logging channels are configured separately under `Logging`. the bot needs permission to view and send messages in each configured channel.
 
