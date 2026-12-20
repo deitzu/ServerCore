@@ -29,7 +29,7 @@ namespace ServerCore.Economy
                 new SqlColumn("Expiry", MySqlDbType.Text)));
 
             sqlCreator.EnsureTableStructure(new SqlTable("Scheduled_Tasks",
-                new SqlColumn("TaskID", MySqlDbType.Text) { Primary = true },
+                new SqlColumn("TaskID", MySqlDbType.VarChar, 191) { Primary = true },
                 new SqlColumn("LastRunTime", MySqlDbType.Text)));
         }
 
