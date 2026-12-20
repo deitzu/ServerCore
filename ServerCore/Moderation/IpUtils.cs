@@ -31,7 +31,7 @@ namespace ServerCore.Moderation
             }
             else
             {
-                // Keep compatibility with older comma-separated config/database values.
+                // Keep compatibility with older comma-separated values.
                 ips = value.Split(
                     ',',
                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
