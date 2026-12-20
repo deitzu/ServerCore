@@ -46,15 +46,15 @@ namespace ServerCore
             ScChat.SendHeader(player, "Command Help");
 
             player.SendInfoMessage(ScChat.Section("Economy & Shop"));
-            SendCommand(player, "/sc economy balance [player]", "View a balance. Aliases: /bal, /balance, /money.");
-            SendCommand(player, "/sc economy pay <player> <amount>", "Transfer funds. Alias: /pay.");
-            SendCommand(player, "/sc economy leaderboard [limit]", "View the wealth leaderboard. Aliases: /lb, /leaderboard.");
+            SendCommand(player, "/sc eco bal [player]", "View a balance. Aliases: /bal, /balance, /money.");
+            SendCommand(player, "/sc eco pay <player> <amount>", "Transfer funds. Alias: /pay.");
+            SendCommand(player, "/sc eco lb [limit]", "View the wealth leaderboard. Aliases: /lb, /leaderboard.");
             SendCommand(player, "/shop|/ranks", "List available ranks.");
             SendCommand(player, "/shop info <rank>", "View rank details.");
             SendCommand(player, "/buyrank <rank>", "Purchase a rank.");
 
             player.SendInfoMessage(ScChat.Section("Administration"));
-            SendCommand(player, "/sc economy admin <give|take|set|reload> ...", "Manage player balances. Alias: /eco.");
+            SendCommand(player, "/sc eco admin <give|take|set|reload> ...", "Manage player balances. Alias: /eco.");
             SendCommand(player, "/egroup <addcommand|delcommand|listcommand> ...", "Manage group commands.");
             SendCommand(player, "/shop <add|del|setprice|setname|setgroup|list|clear>", "Manage shop entries.");
             SendCommand(player, "/sc update autoupdate <on|off>", "Toggle background updates. Alias: /sc autoupdate.");

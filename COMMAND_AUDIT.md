@@ -18,9 +18,10 @@ The goals are to:
 ## Naming conventions
 
 - Canonical command format: `/sc <module> <action> [arguments]`.
-- Module names are nouns: `economy`, `shop`, `groups`, `permissions`, `operations`, `moderation`, `discord`, `update`.
-- Actions are short verbs or established nouns: `balance`, `pay`, `list`, `info`, `grant`, `revoke`, `status`, `download`.
-- Use kebab-case for multiword actions: `ban-search`, `uuid-match`, `set-price`.
+- Keep canonical paths compact. Use familiar abbreviations for long module/action names where the meaning stays obvious: `eco`, `bal`, `lb`, `perms`, `ops`, `mod`, `uuid`, `ip`.
+- Prefer short, recognizable action names such as `bal`, `pay`, `lb`, `list`, `info`, `grant`, `revoke`, `status`, and `get`.
+- Do not shorten everything into cryptic letter soup; retain full names when already short or more understandable.
+- Longer spellings remain aliases where they were previously documented or implemented.
 - Keep the nesting to at most three command tokens after the slash.
 - `/sc` and `/servercore` remain the general entry points. `/sc` with no arguments should behave like `/sc help`.
 - Common actions retain concise shortcuts. Existing aliases are compatibility paths, not separate implementations.
@@ -32,13 +33,13 @@ The goals are to:
 | Module | Canonical route | Existing command(s) / alias(es) | Current permission |
 |---|---|---|---|
 | General | `/sc help` | `/sc`, `/servercore` | `servercore.help` |
-| Economy | `/sc economy balance [player]` | `/balance`, `/bal`, `/money` | `ecoshop.user.balance` |
-| Economy | `/sc economy pay <player> <amount>` | `/pay` | `ecoshop.user.pay` |
-| Economy | `/sc economy leaderboard [limit]` | `/leaderboard`, `/lb` | `ecoshop.user.balance` |
-| Economy admin | `/sc economy admin give <player> <amount>` | `/eco give` | `ecoshop.admin.manage` |
-| Economy admin | `/sc economy admin take <player> <amount>` | `/eco take` | `ecoshop.admin.manage` |
-| Economy admin | `/sc economy admin set <player> <amount>` | `/eco set` | `ecoshop.admin.manage` |
-| Economy admin | `/sc economy admin reload` | `/eco reload` | `ecoshop.admin.manage` |
+| Economy | `/sc eco bal [player]` | `/sc economy balance`, `/balance`, `/bal`, `/money` | `ecoshop.user.balance` |
+| Economy | `/sc eco pay <player> <amount>` | `/sc economy pay`, `/pay` | `ecoshop.user.pay` |
+| Economy | `/sc eco lb [limit]` | `/sc economy leaderboard`, `/sc eco leaderboard`, `/leaderboard`, `/lb` | `ecoshop.user.balance` |
+| Economy admin | `/sc eco admin give <player> <amount>` | `/sc economy admin give`, `/eco give` | `ecoshop.admin.manage` |
+| Economy admin | `/sc eco admin take <player> <amount>` | `/sc economy admin take`, `/eco take` | `ecoshop.admin.manage` |
+| Economy admin | `/sc eco admin set <player> <amount>` | `/sc economy admin set`, `/eco set` | `ecoshop.admin.manage` |
+| Economy admin | `/sc eco admin reload` | `/sc economy admin reload`, `/eco reload` | `ecoshop.admin.manage` |
 | Shop | `/sc shop list` | `/shop`, `/ranks` | `ecoshop.user.shop` |
 | Shop | `/sc shop info <rank>` | `/shop info <rank>` | `ecoshop.user.shop` |
 | Shop | `/sc shop buy <rank>` | `/buyrank <rank>` | `ecoshop.user.buy` |
@@ -52,14 +53,14 @@ The goals are to:
 | Groups | `/sc groups grant <group> <command>` | `/egroup addcommand` | `easygroup.admin` |
 | Groups | `/sc groups revoke <group> <command>` | `/egroup delcommand` | `easygroup.admin` |
 | Groups | `/sc groups list <group>` | `/egroup listcommand` | `easygroup.admin` |
-| Permissions | `/sc permissions find <command>` | `/findperm <command>` | `findperms.use` |
-| Permissions | `/sc permissions list` | `/findperm permlist` | `findperms.use` |
-| Operations | `/sc operations run <command1; command2>` | `/run` | `ecoshop.admin.manage` |
-| Operations | `/sc operations tasks` | `/tasks` | `ecoshop.admin.manage` |
-| Operations | `/sc operations broadcast <r,g,b> <message>` | `/send` | `ecoshop.admin.manage` |
-| Moderation | `/sc moderation ban-search <query>` | `/bansearch` | `ecoshop.admin.manage` |
-| Moderation | `/sc moderation uuid-match <player>` | `/uuidmatch` | `ecoshop.admin.manage` |
-| Moderation | `/sc moderation ip-match <player>` | `/ipmatch` | `ecoshop.admin.manage` |
+| Permissions | `/sc perms find <command>` | `/sc permissions find`, `/findperm <command>` | `findperms.use` |
+| Permissions | `/sc perms list` | `/sc permissions list`, `/findperm permlist` | `findperms.use` |
+| Operations | `/sc ops run <command1; command2>` | `/sc operations run`, `/run` | `ecoshop.admin.manage` |
+| Operations | `/sc ops tasks` | `/sc operations tasks`, `/tasks` | `ecoshop.admin.manage` |
+| Operations | `/sc ops bc <r,g,b> <message>` | `/sc operations broadcast`, `/send` | `ecoshop.admin.manage` |
+| Moderation | `/sc mod ban <query>` | `/sc moderation ban-search`, `/bansearch` | `ecoshop.admin.manage` |
+| Moderation | `/sc mod uuid <player>` | `/sc moderation uuid-match`, `/uuidmatch` | `ecoshop.admin.manage` |
+| Moderation | `/sc mod ip <player>` | `/sc moderation ip-match`, `/ipmatch` | `ecoshop.admin.manage` |
 | Discord | `/sc discord status` | No current short alias | `servercore.help` + `servercore.admin` |
 | Discord | `/sc discord link` | `/link` | `servercore.user` |
 | Discord admin | `/sc discord token set <token>` | `/setdiscordtoken` | `servercore.admin` |
@@ -131,8 +132,8 @@ Rules:
 
 ### Economy
 
-- Implemented: canonical routes `/sc economy balance`, `/sc economy pay`, `/sc economy leaderboard`, and `/sc economy admin` now dispatch to the existing economy handlers.
-- Existing shortcuts `/balance`, `/bal`, `/money`, `/pay`, `/leaderboard`, `/lb`, and `/eco` retain their original permission checks and now share the same themed handler implementations as the canonical routes.
+- Implemented: compact canonical routes `/sc eco bal`, `/sc eco pay`, `/sc eco lb`, and `/sc eco admin` dispatch to the existing economy handlers.
+- Longer route spellings such as `/sc economy balance` and `/sc economy admin give` remain aliases, alongside original shortcuts `/balance`, `/bal`, `/money`, `/pay`, `/leaderboard`, `/lb`, and `/eco`. All aliases share the same handlers and permission requirements.
 - Balance and leaderboard output distinguish labels, rank positions, and currency values.
 - Pay retains login/online checks, self-payment prevention, insufficient-funds validation, target overflow protection, and notifications to both players.
 - Admin give/take/set retains positive-amount and integer-bound checks. Reload now reports `Economy configuration reloaded.` instead of the legacy class name.
@@ -182,7 +183,7 @@ Work in small, independently testable steps. Do not mass-rename every command or
 
 1. **Command infrastructure — implemented locally:** `ScChat` provides Terraria chat-tag helpers, and the `/sc` dispatcher supports longest-prefix route matching, aliases, and route-level permission checks.
 2. **General module — implemented locally:** help, Discord status, and auto-update use the router and themed output. The shared command registration uses TShock's no-permission constructor overload; each route owns its permission requirement. Build/test validation is still pending.
-3. **Economy — implemented locally:** balance, pay, leaderboard, and admin economy routes use shared handlers, themed output, and the existing permission nodes. Build/test validation is still pending.
+3. **Economy — implemented locally:** compact `eco` routes (`bal`, `pay`, `lb`, `admin`) use shared handlers, themed output, and the existing permission nodes. Longer route spellings remain aliases. Build/test validation is still pending.
 4. **Shop:** split public list/info/buy from shop administration while preserving legacy `/shop` syntax.
 5. **Groups and permissions:** migrate the two utility modules and revise their help output.
 6. **Operations:** migrate run/tasks/broadcast and correct the queued-vs-executed message semantics.

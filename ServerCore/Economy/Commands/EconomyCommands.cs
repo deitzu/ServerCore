@@ -14,9 +14,9 @@ namespace ServerCore.Economy.Commands
                 parameters[0].Equals("help", StringComparison.OrdinalIgnoreCase))
             {
                 ScChat.SendHeader(player, "Economy Help");
-                player.SendInfoMessage(ScChat.Command("/sc economy balance [player]", "Check your balance or another player's."));
-                player.SendInfoMessage(ScChat.Command("/sc economy pay <player> <amount>", "Transfer funds."));
-                player.SendInfoMessage(ScChat.Command("/sc economy leaderboard [limit]", "View the highest balances."));
+                player.SendInfoMessage(ScChat.Command("/sc eco bal [player]", "Check your balance or another player's."));
+                player.SendInfoMessage(ScChat.Command("/sc eco pay <player> <amount>", "Transfer funds."));
+                player.SendInfoMessage(ScChat.Command("/sc eco lb [limit]", "View the highest balances."));
                 return;
             }
 
@@ -29,7 +29,8 @@ namespace ServerCore.Economy.Commands
                 }
 
                 int balance = EcoShopModule.DB.GetBalance(player.Account.ID, EcoShopModule.Config.DefaultBalance);
-                ScChat.SendSuccess(player, $"Your balance: {EcoShopModule.FormatCurrency(balance)}");
+                ScChat.SendHeader(player, "Balance");
+                player.SendInfoMessage(ScChat.Field("Your balance", EcoShopModule.FormatCurrency(balance)));
                 return;
             }
 
@@ -42,7 +43,8 @@ namespace ServerCore.Economy.Commands
             }
 
             int targetBalance = EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance);
-            ScChat.SendSuccess(player, $"{user.Name}'s balance: {EcoShopModule.FormatCurrency(targetBalance)}");
+            ScChat.SendHeader(player, "Balance");
+            player.SendInfoMessage(ScChat.Field($"{user.Name}'s balance", EcoShopModule.FormatCurrency(targetBalance)));
         }
 
         public static void Leaderboard(CommandArgs args) =>
@@ -84,7 +86,7 @@ namespace ServerCore.Economy.Commands
 
             if (parameters.Count < 2)
             {
-                ScChat.SendError(player, "Syntax: /sc economy pay <player> <amount> (alias: /pay)");
+                ScChat.SendError(player, "Syntax: /sc eco pay <player> <amount> (alias: /pay)");
                 return;
             }
 
@@ -148,7 +150,7 @@ namespace ServerCore.Economy.Commands
         {
             if (parameters.Count < 1)
             {
-                ScChat.SendError(player, "Syntax: /sc economy admin <give|take|set|reload> (alias: /eco)");
+                ScChat.SendError(player, "Syntax: /sc eco admin <give|take|set|reload> (alias: /eco)");
                 return;
             }
 
@@ -157,10 +159,10 @@ namespace ServerCore.Economy.Commands
             if (subCommand == "help")
             {
                 ScChat.SendHeader(player, "Economy Administration");
-                player.SendInfoMessage(ScChat.Command("/sc economy admin give <player> <amount>", "Add funds to a player's balance."));
-                player.SendInfoMessage(ScChat.Command("/sc economy admin take <player> <amount>", "Remove funds from a player's balance."));
-                player.SendInfoMessage(ScChat.Command("/sc economy admin set <player> <amount>", "Set a player's balance."));
-                player.SendInfoMessage(ScChat.Command("/sc economy admin reload", "Reload the economy configuration."));
+                player.SendInfoMessage(ScChat.Command("/sc eco admin give <player> <amount>", "Add funds to a player's balance."));
+                player.SendInfoMessage(ScChat.Command("/sc eco admin take <player> <amount>", "Remove funds from a player's balance."));
+                player.SendInfoMessage(ScChat.Command("/sc eco admin set <player> <amount>", "Set a player's balance."));
+                player.SendInfoMessage(ScChat.Command("/sc eco admin reload", "Reload the economy configuration."));
                 return;
             }
 
@@ -173,7 +175,7 @@ namespace ServerCore.Economy.Commands
 
             if (parameters.Count < 3)
             {
-                ScChat.SendError(player, $"Syntax: /sc economy admin {subCommand} <player> <amount> (alias: /eco {subCommand})");
+                ScChat.SendError(player, $"Syntax: /sc eco admin {subCommand} <player> <amount> (alias: /eco {subCommand})");
                 return;
             }
 

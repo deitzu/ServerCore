@@ -53,47 +53,55 @@ namespace ServerCore.Economy
         {
             // Canonical routes use the same handlers and permissions as the legacy commands.
             router.Register(
-                "economy balance",
+                "eco bal",
                 "ecoshop.user.balance",
-                "/sc economy balance [player]",
-                EconomyCommands.Balance);
+                "/sc eco bal [player]",
+                EconomyCommands.Balance,
+                aliases: new[] { "economy balance" });
             router.Register(
-                "economy pay",
+                "eco pay",
                 "ecoshop.user.pay",
-                "/sc economy pay <player> <amount>",
-                EconomyCommands.Pay);
+                "/sc eco pay <player> <amount>",
+                EconomyCommands.Pay,
+                aliases: new[] { "economy pay" });
             router.Register(
-                "economy leaderboard",
+                "eco lb",
                 "ecoshop.user.balance",
-                "/sc economy leaderboard [limit]",
-                EconomyCommands.Leaderboard);
+                "/sc eco lb [limit]",
+                EconomyCommands.Leaderboard,
+                aliases: new[] { "economy leaderboard", "eco leaderboard" });
 
             const string economyAdminPermission = "ecoshop.admin.manage";
             router.Register(
-                "economy admin",
+                "eco admin",
                 economyAdminPermission,
-                "/sc economy admin <give|take|set|reload> ...",
-                EconomyCommands.AdminEco);
+                "/sc eco admin <give|take|set|reload> ...",
+                EconomyCommands.AdminEco,
+                aliases: new[] { "economy admin" });
             router.Register(
-                "economy admin give",
+                "eco admin give",
                 economyAdminPermission,
-                "/sc economy admin give <player> <amount>",
-                (player, arguments) => EconomyCommands.AdminEco(player, PrependSubcommand("give", arguments)));
+                "/sc eco admin give <player> <amount>",
+                (player, arguments) => EconomyCommands.AdminEco(player, PrependSubcommand("give", arguments)),
+                aliases: new[] { "economy admin give" });
             router.Register(
-                "economy admin take",
+                "eco admin take",
                 economyAdminPermission,
-                "/sc economy admin take <player> <amount>",
-                (player, arguments) => EconomyCommands.AdminEco(player, PrependSubcommand("take", arguments)));
+                "/sc eco admin take <player> <amount>",
+                (player, arguments) => EconomyCommands.AdminEco(player, PrependSubcommand("take", arguments)),
+                aliases: new[] { "economy admin take" });
             router.Register(
-                "economy admin set",
+                "eco admin set",
                 economyAdminPermission,
-                "/sc economy admin set <player> <amount>",
-                (player, arguments) => EconomyCommands.AdminEco(player, PrependSubcommand("set", arguments)));
+                "/sc eco admin set <player> <amount>",
+                (player, arguments) => EconomyCommands.AdminEco(player, PrependSubcommand("set", arguments)),
+                aliases: new[] { "economy admin set" });
             router.Register(
-                "economy admin reload",
+                "eco admin reload",
                 economyAdminPermission,
-                "/sc economy admin reload",
-                (player, arguments) => EconomyCommands.AdminEco(player, PrependSubcommand("reload", arguments)));
+                "/sc eco admin reload",
+                (player, arguments) => EconomyCommands.AdminEco(player, PrependSubcommand("reload", arguments)),
+                aliases: new[] { "economy admin reload" });
         }
 
         private static IReadOnlyList<string> PrependSubcommand(
