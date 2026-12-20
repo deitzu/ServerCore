@@ -11,30 +11,31 @@ namespace ServerCore
         {
             Router.Register(
                 "",
-                null,
+                "servercore.help",
                 "/sc help",
                 ShowHelp);
 
             Router.Register(
                 "help",
-                null,
+                "servercore.help",
                 "/sc help",
                 ShowHelp);
 
             Router.Register(
                 "discord",
-                null,
+                "servercore.help",
                 "/sc discord status",
                 HandleDiscordRoute);
 
             Router.Register(
-                "autoupdate",
-                null,
+                "update autoupdate",
+                "servercore.help",
                 "/sc update autoupdate <on|off>",
                 HandleAutoUpdateRoute,
-                aliases: new[] { "update autoupdate" });
+                aliases: new[] { "autoupdate" });
 
-            Commands.ChatCommands.Add(new Command("servercore.help", Router.Dispatch, "servercore", "sc")
+            // Use the no-permission overload; the router checks the resolved route's permission.
+            Commands.ChatCommands.Add(new Command(Router.Dispatch, "servercore", "sc")
             {
                 HelpText = "Shows the ServerCore command list."
             });

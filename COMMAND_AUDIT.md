@@ -1,6 +1,6 @@
 # ServerCore Command Audit
 
-> Status: command infrastructure and the General module are implemented locally on `refactor/command-system`. `/sc help`, `/sc discord status`, and `/sc update autoupdate` use the shared router and themed Terraria chat output. Build/test validation is pending because this Cloud Shell has no .NET SDK.
+> Status: command infrastructure and the General module are implemented locally on `refactor/command-system`. The command entry point delegates permission checks to the resolved route; help retains `servercore.help`, while Discord status and auto-update retain their additional `servercore.admin` checks. Build/test validation is pending because this Cloud Shell has no .NET SDK.
 
 ## Scope
 
@@ -127,7 +127,7 @@ Rules:
 - Implemented: `/sc help` now uses themed headings and separates command syntax from descriptions.
 - Implemented: `/sc discord status` now groups gateway and recent-activity diagnostics, with semantic colors for connection, readiness, and unavailable latency.
 - Implemented: auto-update accepts canonical `/sc update autoupdate <on|off>` while retaining `/sc autoupdate` as a compatibility alias.
-- The root command still requires `servercore.help`; Discord status and auto-update retain their additional `servercore.admin` checks.
+- Permission is now checked after route resolution rather than on the shared `/sc` entry point. Help and the fallback route require `servercore.help`; Discord status and auto-update also retain their additional `servercore.admin` checks in their handlers. This allows future routes to use their own module permissions without inheriting the help permission.
 
 ### Economy
 
@@ -180,8 +180,8 @@ Rules:
 
 Work in small, independently testable steps. Do not mass-rename every command or rewrite all output strings in a single pass.
 
-1. **Command infrastructure — implemented locally:** `ScChat` provides Terraria chat-tag helpers, and the `/sc` dispatcher supports longest-prefix route matching and aliases.
-2. **General module — implemented locally:** help, Discord status, and auto-update use the router and themed output. Build/test validation is still pending.
+1. **Command infrastructure — implemented locally:** `ScChat` provides Terraria chat-tag helpers, and the `/sc` dispatcher supports longest-prefix route matching, aliases, and route-level permission checks.
+2. **General module — implemented locally:** help, Discord status, and auto-update use the router and themed output. The shared command registration uses TShock's no-permission constructor overload; each route owns its permission requirement. Build/test validation is still pending.
 3. **Economy:** migrate balance, pay, leaderboard, and admin economy routes; preserve short aliases and permission semantics.
 4. **Shop:** split public list/info/buy from shop administration while preserving legacy `/shop` syntax.
 5. **Groups and permissions:** migrate the two utility modules and revise their help output.

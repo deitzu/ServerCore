@@ -95,14 +95,15 @@ namespace ServerCore
             string[] parameters = args.Parameters.ToArray();
             if (!TryResolve(parameters, out RouteMatch? match) || match == null)
             {
-                args.Player.SendErrorMessage("Unknown ServerCore command. Use /sc help.");
+                ScChat.SendError(args.Player, "Unknown command. Use /sc help.");
                 return;
             }
 
             if (!string.IsNullOrWhiteSpace(match.Permission) &&
                 !args.Player.HasPermission(match.Permission))
             {
-                args.Player.SendErrorMessage(
+                ScChat.SendError(
+                    args.Player,
                     match.PermissionDeniedMessage ?? "You do not have permission to use this command.");
                 return;
             }

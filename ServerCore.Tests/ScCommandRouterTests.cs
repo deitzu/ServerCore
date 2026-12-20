@@ -21,6 +21,27 @@ namespace ServerCore.Tests
         }
 
         [Fact]
+        public void TryResolve_PreservesRouteSpecificPermissionForFallbackAndCanonicalRoutes()
+        {
+            var router = new ScCommandRouter();
+            ScCommandRouter.ScCommandHandler handler = (_, _) => { };
+
+            router.Register(string.Empty, "servercore.help", "/sc help", handler);
+            router.Register("economy balance", "ecoshop.user.balance", "/sc economy balance", handler);
+
+            Assert.True(router.TryResolve(Array.Empty<string>(), out var help));
+            Assert.True(router.TryResolve(new[] { "unknown" }, out var fallback));
+            Assert.True(router.TryResolve(new[] { "economy", "balance" }, out var economy));
+
+            Assert.NotNull(help);
+            Assert.NotNull(fallback);
+            Assert.NotNull(economy);
+            Assert.Equal("servercore.help", help.Permission);
+            Assert.Equal("servercore.help", fallback.Permission);
+            Assert.Equal("ecoshop.user.balance", economy.Permission);
+        }
+
+        [Fact]
         public void TryResolve_MatchesRoutesCaseInsensitively()
         {
             var router = new ScCommandRouter();
@@ -41,7 +62,7 @@ namespace ServerCore.Tests
 
             router.Register(
                 "update autoupdate",
-                "servercore.admin",
+                "servercore.help",
                 "/sc update autoupdate <on|off>",
                 handler,
                 "No permission.",
