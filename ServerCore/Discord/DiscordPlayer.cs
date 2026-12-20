@@ -40,7 +40,8 @@ namespace ServerCore.Discord
                 username,
                 command,
                 executionTime,
-                GetOutputSnapshot());
+                GetOutputSnapshot(),
+                Account?.Name);
 
             return DiscordModule.SendDiscordMessagesAsync(_channel, messages);
         }
