@@ -62,9 +62,14 @@ namespace ServerCore.Economy.Commands
                             }
                             string group = args.Parameters[1];
                             string display = args.Parameters[2];
-                            if (!int.TryParse(args.Parameters[3], out int price))
+                            if (!int.TryParse(args.Parameters[3], out int price) || price < 0)
                             {
-                                args.Player.SendErrorMessage("Invalid price.");
+                                args.Player.SendErrorMessage("Invalid price. Prices must be zero or greater.");
+                                return;
+                            }
+                            if (TShock.Groups.GetGroupByName(group) == null)
+                            {
+                                args.Player.SendErrorMessage($"TShock group '{group}' does not exist.");
                                 return;
                             }
                             if (EcoShopModule.Config.Ranks.Any(r => r.GroupName.Equals(group, StringComparison.OrdinalIgnoreCase)))
@@ -102,9 +107,9 @@ namespace ServerCore.Economy.Commands
                                 return;
                             }
                             string priceGroup = args.Parameters[1];
-                            if (!int.TryParse(args.Parameters[2], out int newPrice))
+                            if (!int.TryParse(args.Parameters[2], out int newPrice) || newPrice < 0)
                             {
-                                args.Player.SendErrorMessage("Invalid price.");
+                                args.Player.SendErrorMessage("Invalid price. Prices must be zero or greater.");
                                 return;
                             }
                             var rPrice = EcoShopModule.Config.Ranks.FirstOrDefault(r => r.GroupName.Equals(priceGroup, StringComparison.OrdinalIgnoreCase));
@@ -154,6 +159,11 @@ namespace ServerCore.Economy.Commands
                             if (EcoShopModule.Config.Ranks.Any(r => r.GroupName.Equals(newG, StringComparison.OrdinalIgnoreCase)))
                             {
                                 args.Player.SendErrorMessage($"A rank for group '{newG}' already exists.");
+                                return;
+                            }
+                            if (TShock.Groups.GetGroupByName(newG) == null)
+                            {
+                                args.Player.SendErrorMessage($"TShock group '{newG}' does not exist.");
                                 return;
                             }
                             rGrp.GroupName = newG;
@@ -259,6 +269,18 @@ namespace ServerCore.Economy.Commands
             if (rank == null)
             {
                 args.Player.SendErrorMessage($"Rank '{inputRank}' not found in the shop.");
+                return;
+            }
+
+            if (rank.Price < 0)
+            {
+                args.Player.SendErrorMessage("This rank has an invalid price. Contact an administrator.");
+                return;
+            }
+
+            if (TShock.Groups.GetGroupByName(rank.GroupName) == null)
+            {
+                args.Player.SendErrorMessage($"The TShock group '{rank.GroupName}' does not exist on this server.");
                 return;
             }
 
