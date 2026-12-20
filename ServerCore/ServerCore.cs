@@ -31,15 +31,15 @@ namespace ServerCore
             TShock.Log.ConsoleInfo("ServerCore: Starting module initialization...");
             try
             {
-                // Initialize Modules
                 EncryptionHelper.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: EncryptionHelper initialized.");
 
-                UpdateModule.Initialize();
-                TShock.Log.ConsoleInfo("ServerCore: UpdateModule initialized.");
-
                 EcoShopModule.Initialize(TShock.DB);
                 TShock.Log.ConsoleInfo("ServerCore: EcoShopModule initialized.");
+
+                // The updater reads its settings from EcoShopModule.Config.
+                UpdateModule.Initialize();
+                TShock.Log.ConsoleInfo("ServerCore: UpdateModule initialized.");
 
                 FindPermsModule.Initialize();
                 TShock.Log.ConsoleInfo("ServerCore: FindPermsModule initialized.");
