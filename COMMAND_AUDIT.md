@@ -1,6 +1,6 @@
 # ServerCore Command Audit
 
-> Status: command infrastructure is implemented locally on `refactor/command-system`. The existing `/sc` help, Discord status, and auto-update routes are now dispatched through the router; their output styling is unchanged. Build/test validation is pending because this Cloud Shell has the .NET 9 runtime but no .NET SDK.
+> Status: command infrastructure and the General module are implemented locally on `refactor/command-system`. `/sc help`, `/sc discord status`, and `/sc update autoupdate` use the shared router and themed Terraria chat output. Build/test validation is pending because this Cloud Shell has no .NET SDK.
 
 ## Scope
 
@@ -64,7 +64,7 @@ The goals are to:
 | Discord | `/sc discord link` | `/link` | `servercore.user` |
 | Discord admin | `/sc discord token set <token>` | `/setdiscordtoken` | `servercore.admin` |
 | Updates | `/sc update download <url|--latest>` | `/scupdate`, `/supdate` | `servercore.admin` |
-| Updates | `/sc update autoupdate <on|off>` | No current short alias | `servercore.help` + `servercore.admin` |
+| Updates | `/sc update autoupdate <on|off>` | `/sc autoupdate` (legacy route alias) | `servercore.help` + `servercore.admin` |
 | Updates admin | `/sc update token set <token>` | `/settoken` | `servercore.admin` |
 
 ### Alias notes
@@ -73,7 +73,7 @@ The goals are to:
 - Potential new shortcuts such as `/dcstatus` and `/autoupdate` are optional; do not add them without checking the server's registered commands first.
 - The `/shop` name is overloaded: no arguments lists public ranks, `info` shows a rank, and the remaining subcommands are administrative. The canonical routes should separate those intents while preserving the old syntax.
 - The current `/sc run` help entry is inaccurate: the implementation registers `/run` as a separate command. The canonical route above fixes the documentation mismatch.
-- The current `/sc` command is a help/status handler, not yet a generic router. Canonical nested routes are proposals until the dispatcher is implemented.
+- `/sc` now dispatches through the generic router, but only the General routes are migrated so far. Other canonical nested routes remain proposals until their modules are migrated.
 
 ## Permission and security invariants
 
@@ -124,9 +124,10 @@ Rules:
 
 ### General help and Discord status
 
-- `/sc` currently prints a long, plain-text help listing with categories but no consistent distinction between command names, descriptions, and headings.
-- `/sc discord status` prints diagnostic lines in a flat list. A grouped dashboard layout is more readable.
-- `/sc autoupdate` and Discord status have additional permission checks inside the help handler.
+- Implemented: `/sc help` now uses themed headings and separates command syntax from descriptions.
+- Implemented: `/sc discord status` now groups gateway and recent-activity diagnostics, with semantic colors for connection, readiness, and unavailable latency.
+- Implemented: auto-update accepts canonical `/sc update autoupdate <on|off>` while retaining `/sc autoupdate` as a compatibility alias.
+- The root command still requires `servercore.help`; Discord status and auto-update retain their additional `servercore.admin` checks.
 
 ### Economy
 
@@ -179,8 +180,8 @@ Rules:
 
 Work in small, independently testable steps. Do not mass-rename every command or rewrite all output strings in a single pass.
 
-1. **Command infrastructure:** implement the `ScChat` text/tag helper and a central `/sc` dispatcher without changing the existing handler behavior yet. Confirm the TShock `CommandArgs` API and command-registration collision behavior before wiring routes.
-2. **General module:** convert `/sc help`, `/sc discord status`, and `/sc autoupdate` to the canonical router and themed output.
+1. **Command infrastructure — implemented locally:** `ScChat` provides Terraria chat-tag helpers, and the `/sc` dispatcher supports longest-prefix route matching and aliases.
+2. **General module — implemented locally:** help, Discord status, and auto-update use the router and themed output. Build/test validation is still pending.
 3. **Economy:** migrate balance, pay, leaderboard, and admin economy routes; preserve short aliases and permission semantics.
 4. **Shop:** split public list/info/buy from shop administration while preserving legacy `/shop` syntax.
 5. **Groups and permissions:** migrate the two utility modules and revise their help output.

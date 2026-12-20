@@ -26,6 +26,22 @@ namespace ServerCore.Tests
                 ScChat.Field("Latency", "258 ms"));
         }
 
+        [Fact]
+        public void Command_SeparatesSyntaxFromDescription()
+        {
+            Assert.Equal(
+                "  [c/86D9FF:/sc help] [c/AAAAAA:—] [c/FFFFFF:Show command list.]",
+                ScChat.Command("/sc help", "Show command list."));
+        }
+
+        [Fact]
+        public void StatusField_UsesRequestedSemanticColor()
+        {
+            Assert.Equal(
+                "[c/AAAAAA:Ready:] [c/55DD88:yes]",
+                ScChat.StatusField("Ready", "yes", ScChat.SuccessColor));
+        }
+
         [Theory]
         [InlineData("")]
         [InlineData("FFF")]

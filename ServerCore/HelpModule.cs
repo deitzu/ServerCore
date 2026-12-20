@@ -30,7 +30,7 @@ namespace ServerCore
             Router.Register(
                 "autoupdate",
                 null,
-                "/sc autoupdate <on|off>",
+                "/sc update autoupdate <on|off>",
                 HandleAutoUpdateRoute,
                 aliases: new[] { "update autoupdate" });
 
@@ -42,76 +42,157 @@ namespace ServerCore
 
         private static void ShowHelp(TSPlayer player, IReadOnlyList<string> arguments)
         {
-            player.SendInfoMessage("--- ServerCore Management Utilities ---");
+            ScChat.SendHeader(player, "Command Help");
 
-            player.SendInfoMessage("Economy & Shop:");
-            player.SendInfoMessage("  /bal [player] - View currency balance.");
-            player.SendInfoMessage("  /pay <player> <amount> - Transfer funds.");
-            player.SendInfoMessage("  /lb [limit] - View wealth leaderboard.");
-            player.SendInfoMessage("  /shop - List available ranks.");
-            player.SendInfoMessage("  /shop info <rank> - View rank details.");
-            player.SendInfoMessage("  /buyrank <rank> - Purchase a rank.");
+            player.SendInfoMessage(ScChat.Section("Economy & Shop"));
+            SendCommand(player, "/bal|/balance|/money [player]", "View a player's balance.");
+            SendCommand(player, "/pay <player> <amount>", "Transfer funds.");
+            SendCommand(player, "/lb|/leaderboard [limit]", "View the wealth leaderboard.");
+            SendCommand(player, "/shop|/ranks", "List available ranks.");
+            SendCommand(player, "/shop info <rank>", "View rank details.");
+            SendCommand(player, "/buyrank <rank>", "Purchase a rank.");
 
-            player.SendInfoMessage("Administration:");
-            player.SendInfoMessage("  /eco <give|take|set|reload> <player> [amount] - Manage economy.");
-            player.SendInfoMessage("  /egroup <addcommand|delcommand|listcommand> <group> [cmd] - Manage groups.");
-            player.SendInfoMessage("  /shop <add|del|setprice|setname|setgroup|list|clear> - Shop editor.");
-            player.SendInfoMessage("  /sc autoupdate <on|off> - Toggle background updates (requires a GitHub PAT).");
-            player.SendInfoMessage("  /sc discord status - View Discord gateway and command timing status (admin).");
-            player.SendInfoMessage("  /scupdate <url|--latest> - Download a URL or the latest public release (no GitHub PAT needed).");
-            player.SendInfoMessage("  /settoken <token> - Set the GitHub PAT for background auto-updates only.");
-            player.SendInfoMessage("  /setdiscordtoken <token> - Encrypt Discord token.");
-            player.SendInfoMessage("  /link - Link your account to Discord.");
+            player.SendInfoMessage(ScChat.Section("Administration"));
+            SendCommand(player, "/eco <give|take|set|reload> ...", "Manage player balances.");
+            SendCommand(player, "/egroup <addcommand|delcommand|listcommand> ...", "Manage group commands.");
+            SendCommand(player, "/shop <add|del|setprice|setname|setgroup|list|clear>", "Manage shop entries.");
+            SendCommand(player, "/sc update autoupdate <on|off>", "Toggle background updates. Alias: /sc autoupdate.");
+            SendCommand(player, "/sc discord status", "View Discord gateway and command status.");
+            SendCommand(player, "/scupdate|/supdate <url|--latest>", "Stage a public release or URL update.");
+            SendCommand(player, "/settoken <token>", "Set the background updater GitHub token.");
+            SendCommand(player, "/setdiscordtoken <token>", "Set the Discord bot token.");
+            SendCommand(player, "/link", "Generate a Discord account-link code.");
 
-            player.SendInfoMessage("Operations:");
-            player.SendInfoMessage("  /run <cmd1; cmd2> - Run multiple commands.");
-            player.SendInfoMessage("  /tasks - List scheduled tasks status.");
-            player.SendInfoMessage("  /send <r,g,b> <msg> - Raw colored broadcast.");
+            player.SendInfoMessage(ScChat.Section("Operations"));
+            SendCommand(player, "/run <cmd1; cmd2>", "Queue multiple commands.");
+            SendCommand(player, "/tasks", "List scheduled task status.");
+            SendCommand(player, "/send <r,g,b> <message>", "Broadcast a message with the given color.");
 
-            player.SendInfoMessage("Permissions:");
-            player.SendInfoMessage("  /findperm <command> - Lookup permissions.");
-            player.SendInfoMessage("  /findperm permlist - List all server permissions.");
+            player.SendInfoMessage(ScChat.Section("Permissions"));
+            SendCommand(player, "/findperm <command>", "Look up command permissions.");
+            SendCommand(player, "/findperm permlist", "List registered server permissions.");
 
             if (player.HasPermission("ecoshop.admin.manage"))
             {
-                player.SendInfoMessage("Moderation (Admin):");
-                player.SendInfoMessage("  /bansearch <query> - Search detailed ban info.");
-                player.SendInfoMessage("  /uuidmatch <player> - Find accounts with same UUID.");
-                player.SendInfoMessage("  /ipmatch <player> - Find accounts with same IP.");
+                player.SendInfoMessage(ScChat.Section("Moderation"));
+                SendCommand(player, "/bansearch <query>", "Search ban records.");
+                SendCommand(player, "/uuidmatch <player>", "Find accounts sharing a UUID.");
+                SendCommand(player, "/ipmatch <player>", "Find accounts sharing an IP.");
             }
+        }
+
+        private static void SendCommand(TSPlayer player, string syntax, string description)
+        {
+            player.SendInfoMessage(ScChat.Command(syntax, description));
         }
 
         private static void HandleDiscordRoute(TSPlayer player, IReadOnlyList<string> arguments)
         {
             if (!player.HasPermission("servercore.admin"))
             {
-                player.SendErrorMessage("You do not have permission to view Discord status.");
+                ScChat.SendError(player, "You do not have permission to view Discord status.");
                 return;
             }
 
-            if (arguments.Count == 1 &&
-                arguments[0].Equals("status", StringComparison.OrdinalIgnoreCase))
+            if (arguments.Count != 1 ||
+                !arguments[0].Equals("status", StringComparison.OrdinalIgnoreCase))
             {
-                foreach (string line in DiscordModule.GetStatusLines())
-                    player.SendInfoMessage(line);
-
+                ScChat.SendError(player, "Syntax: /sc discord status");
                 return;
             }
 
-            player.SendErrorMessage("Syntax: /sc discord status");
+            SendDiscordStatus(player);
+        }
+
+        private static void SendDiscordStatus(TSPlayer player)
+        {
+            string[] lines = DiscordModule.GetStatusLines();
+
+            ScChat.SendHeader(player, "Discord Status");
+            player.SendInfoMessage(ScChat.Section("Gateway"));
+
+            foreach (string line in lines.Take(3))
+                player.SendInfoMessage(FormatDiscordStatusLine(line));
+
+            player.SendInfoMessage(ScChat.Section("Recent Activity"));
+
+            foreach (string line in lines.Skip(3))
+                player.SendInfoMessage(FormatDiscordStatusLine(line));
+        }
+
+        private static string FormatDiscordStatusLine(string line)
+        {
+            int separator = line.IndexOf(':');
+            if (separator < 0)
+                return ScChat.Field("Status", line);
+
+            string label = line[..separator].Trim();
+            string value = line[(separator + 1)..].Trim();
+
+            if (label.Equals("Discord gateway", StringComparison.OrdinalIgnoreCase))
+            {
+                string color = value.StartsWith("Connected", StringComparison.OrdinalIgnoreCase)
+                    ? ScChat.SuccessColor
+                    : value.StartsWith("Not initialized", StringComparison.OrdinalIgnoreCase)
+                        ? ScChat.WarningColor
+                        : ScChat.ErrorColor;
+                return ScChat.StatusField("Connection", value, color);
+            }
+
+            if (label.Equals("Discord ready", StringComparison.OrdinalIgnoreCase))
+            {
+                string color = value.StartsWith("yes", StringComparison.OrdinalIgnoreCase)
+                    ? ScChat.SuccessColor
+                    : ScChat.WarningColor;
+                return ScChat.StatusField("Ready", value, color);
+            }
+
+            if (label.Equals("Gateway latency", StringComparison.OrdinalIgnoreCase))
+            {
+                string latency = value.TrimEnd('.');
+                return latency.StartsWith("not available", StringComparison.OrdinalIgnoreCase)
+                    ? ScChat.StatusField("Latency", latency, ScChat.WarningColor)
+                    : ScChat.Field("Latency", latency);
+            }
+
+            if (label.Equals("Last connected", StringComparison.OrdinalIgnoreCase))
+            {
+                string[] timestamps = value.Split(';', 2, StringSplitOptions.TrimEntries);
+                string connected = timestamps.Length > 0 ? timestamps[0] : "never";
+                string disconnected = timestamps.Length > 1
+                    ? timestamps[1].Replace("last disconnected:", "", StringComparison.OrdinalIgnoreCase).Trim()
+                    : "never";
+
+                return ScChat.Field(
+                    "Connections",
+                    $"connected {connected}; disconnected {disconnected.TrimEnd('.')}");
+            }
+
+            if (label.Equals("Last disconnect", StringComparison.OrdinalIgnoreCase))
+            {
+                string color = value.Equals("none", StringComparison.OrdinalIgnoreCase)
+                    ? ScChat.ValueColor
+                    : ScChat.WarningColor;
+                return ScChat.StatusField("Last disconnect", value, color);
+            }
+
+            if (label.Equals("Last Discord command", StringComparison.OrdinalIgnoreCase))
+                return ScChat.Field("Last command", value.TrimEnd('.'));
+
+            return ScChat.Field(label, value.TrimEnd('.'));
         }
 
         private static void HandleAutoUpdateRoute(TSPlayer player, IReadOnlyList<string> arguments)
         {
-            if (arguments.Count == 0)
+            if (arguments.Count != 1)
             {
-                ShowHelp(player, arguments);
+                ScChat.SendError(player, "Syntax: /sc update autoupdate <on|off>");
                 return;
             }
 
             if (!player.HasPermission("servercore.admin"))
             {
-                player.SendErrorMessage("You do not have permission to manage automatic updates.");
+                ScChat.SendError(player, "You do not have permission to manage automatic updates.");
                 return;
             }
 
@@ -120,17 +201,17 @@ namespace ServerCore
             {
                 Economy.EcoShopModule.Config.AutoUpdate = true;
                 Economy.EcoShopModule.Config.Write();
-                player.SendSuccessMessage("Automatic updates enabled.");
+                ScChat.SendSuccess(player, "Automatic updates enabled.");
             }
             else if (toggle == "off" || toggle == "false")
             {
                 Economy.EcoShopModule.Config.AutoUpdate = false;
                 Economy.EcoShopModule.Config.Write();
-                player.SendSuccessMessage("Automatic updates disabled.");
+                ScChat.SendWarning(player, "Automatic updates disabled.");
             }
             else
             {
-                player.SendErrorMessage("Syntax: /sc autoupdate <on|off>");
+                ScChat.SendError(player, "Syntax: /sc update autoupdate <on|off>");
             }
         }
     }

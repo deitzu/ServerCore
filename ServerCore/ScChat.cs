@@ -33,6 +33,12 @@ namespace ServerCore
         internal static string Field(string label, string value) =>
             $"{Color(SecondaryColor, $"{label}:")} {Color(ValueColor, value)}";
 
+        internal static string Command(string syntax, string description) =>
+            $"  {Color(HeadingColor, syntax)} {Color(SecondaryColor, "—")} {Color(ValueColor, description)}";
+
+        internal static string StatusField(string label, string value, string statusColor) =>
+            $"{Color(SecondaryColor, $"{label}:")} {Color(statusColor, value)}";
+
         internal static string Success(string message) =>
             $"{Color(BrandColor, "ServerCore")} {Color(SuccessColor, message)}";
 
