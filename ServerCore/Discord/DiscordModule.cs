@@ -2,6 +2,9 @@ using Discord;
 using Discord.WebSocket;
 using TShockAPI;
 using ServerCore.Economy;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ServerCore.Discord
@@ -10,6 +13,7 @@ namespace ServerCore.Discord
     {
         private static DiscordSocketClient? _client;
         private static string _decryptedToken = "";
+        private static readonly ConcurrentDictionary<ulong, SemaphoreSlim> _channelSendLocks = new();
 
         public static DiscordSocketClient? GetClient() => _client;
 
@@ -76,7 +80,15 @@ namespace ServerCore.Discord
 
         private static Task LogAsync(LogMessage log)
         {
-            TShock.Log.Info($"ServerCore (Discord): {log.Message}");
+            var details = $"ServerCore (Discord): [{log.Severity}] {log.Source}: {log.Message}";
+            if (log.Exception != null)
+                details += Environment.NewLine + log.Exception;
+
+            if (log.Severity <= LogSeverity.Warning)
+                TShock.Log.Error(details);
+            else
+                TShock.Log.Info(details);
+
             return Task.CompletedTask;
         }
 
@@ -139,8 +151,15 @@ namespace ServerCore.Discord
 
         private static Task HandleDiscordCommand(SocketMessage message)
         {
+            var receivedAt = Stopwatch.GetTimestamp();
+            var gatewayAge = DateTimeOffset.UtcNow - message.Timestamp;
+
             ServerCore.NextTick(() =>
             {
+                var queueDelay = Stopwatch.GetElapsedTime(receivedAt);
+                var executionStarted = Stopwatch.GetTimestamp();
+                var commandName = "(unknown)";
+
                 try
                 {
                     int accountId = EcoShopModule.DB.GetLinkedAccount(message.Author.Id);
@@ -158,6 +177,7 @@ namespace ServerCore.Discord
                     }
 
                     string commandText = message.Content.Substring(EcoShopModule.Config.DiscordCommandPrefix.Length);
+                    commandName = commandText.Split(' ', 2)[0];
                     var discordPlayer = new DiscordPlayer(user.Name, user, message.Channel);
 
                     if (!TShockAPI.Commands.HandleCommand(discordPlayer, "/" + commandText))
@@ -170,6 +190,14 @@ namespace ServerCore.Discord
                     TShock.Log.Error($"ServerCore (Discord): Command error: {ex}");
                     Reply(message, ":x: Command execution failed.");
                 }
+                finally
+                {
+                    var executionTime = Stopwatch.GetElapsedTime(executionStarted);
+                    TShock.Log.Info(
+                        $"ServerCore (Discord): Command '{commandName}' from {message.Author.Username} " +
+                        $"gateway age={gatewayAge.TotalMilliseconds:F0}ms, game queue={queueDelay.TotalMilliseconds:F0}ms, " +
+                        $"execution={executionTime.TotalMilliseconds:F0}ms.");
+                }
             });
 
             return Task.CompletedTask;
@@ -180,15 +208,41 @@ namespace ServerCore.Discord
             _ = SendDiscordMessageAsync(message.Channel, content);
         }
 
-        private static async Task SendDiscordMessageAsync(IMessageChannel channel, string content)
+        internal static async Task SendDiscordMessageAsync(IMessageChannel channel, string content)
         {
+            var sendLock = _channelSendLocks.GetOrAdd(channel.Id, static _ => new SemaphoreSlim(1, 1));
+            var queuedAt = Stopwatch.GetTimestamp();
+
             try
             {
-                await channel.SendMessageAsync(content).ConfigureAwait(false);
+                await sendLock.WaitAsync().ConfigureAwait(false);
+                var queueWait = Stopwatch.GetElapsedTime(queuedAt);
+                var sendStarted = Stopwatch.GetTimestamp();
+
+                try
+                {
+                    await channel.SendMessageAsync(content).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    TShock.Log.Error($"ServerCore (Discord): Failed to send response: {ex}");
+                }
+                finally
+                {
+                    var sendTime = Stopwatch.GetElapsedTime(sendStarted);
+                    sendLock.Release();
+
+                    if (queueWait > TimeSpan.FromSeconds(1) || sendTime > TimeSpan.FromSeconds(3))
+                    {
+                        TShock.Log.Info(
+                            $"ServerCore (Discord): Outbound message timing for channel {channel.Id}: " +
+                            $"queue wait={queueWait.TotalMilliseconds:F0}ms, REST send={sendTime.TotalMilliseconds:F0}ms.");
+                    }
+                }
             }
             catch (Exception ex)
             {
-                TShock.Log.Error($"ServerCore (Discord): Failed to send response: {ex.Message}");
+                TShock.Log.Error($"ServerCore (Discord): Failed before sending response: {ex}");
             }
         }
 

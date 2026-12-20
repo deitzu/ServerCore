@@ -1,8 +1,6 @@
 using Discord;
-using Discord.WebSocket;
 using TShockAPI;
 using TShockAPI.DB;
-using System.Threading.Tasks;
 
 namespace ServerCore.Discord
 {
@@ -20,17 +18,7 @@ namespace ServerCore.Discord
         private void SendToDiscord(string msg, string prefix = "")
         {
             string cleanMsg = CoreUtils.CleanColorTags(msg);
-            // Run in background to avoid blocking the game thread
-            Task.Run(async () => {
-                try 
-                {
-                    await _channel.SendMessageAsync($"{prefix}{cleanMsg}");
-                }
-                catch (Exception ex)
-                {
-                    TShock.Log.Error($"ServerCore (Discord): Failed to send message: {ex.Message}");
-                }
-            });
+            _ = DiscordModule.SendDiscordMessageAsync(_channel, $"{prefix}{cleanMsg}");
         }
 
         public override void SendMessage(string msg, byte red, byte green, byte blue)
