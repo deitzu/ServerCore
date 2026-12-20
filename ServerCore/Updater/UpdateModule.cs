@@ -63,7 +63,6 @@ namespace ServerCore.Updater
             _updateTimer.AutoReset = true;
             _updateTimer.Enabled = true;
 
-            // Automatic update checks stay disabled unless explicitly enabled in config.
             if (EcoShopModule.Config.AutoUpdate)
             {
                 Task.Run(() => PerformUpdateCheck(true));
@@ -111,7 +110,6 @@ namespace ServerCore.Updater
                     string jsonResponse = await client.GetStringAsync(apiUrl);
                     var json = JObject.Parse(jsonResponse);
 
-                    // Only accept active build artifacts produced by the main branch.
                     var latestArtifact = json["artifacts"]?
                         .Children<JObject>()
                         .Where(artifact => artifact.Value<bool?>("expired") == false)
