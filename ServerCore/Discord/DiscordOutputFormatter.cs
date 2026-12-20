@@ -55,7 +55,7 @@ namespace ServerCore.Discord
                         continue;
                     }
 
-                    lines.AddRange(SplitLine(linePrefix + line, maxContentLength));
+                    lines.AddRange(SplitLine(linePrefix, line, maxContentLength));
                 }
             }
 
@@ -100,7 +100,7 @@ namespace ServerCore.Discord
                 256);
             string elapsed = executionTime.TotalMilliseconds.ToString("F0", CultureInfo.InvariantCulture);
 
-            return $"> *{safeUsername}* executed `{safeCommand}` · **{elapsed} ms**";
+            return $"> *{safeUsername}* executed: `{safeCommand}` · **{elapsed} ms**";
         }
 
         private static string NormalizeSingleLine(string value) =>
@@ -128,10 +128,11 @@ namespace ServerCore.Discord
             return value[..(maxLength - 1)] + "…";
         }
 
-        private static IEnumerable<string> SplitLine(string line, int maxLength)
+        private static IEnumerable<string> SplitLine(string prefix, string line, int maxLength)
         {
-            for (int offset = 0; offset < line.Length; offset += maxLength)
-                yield return line.Substring(offset, Math.Min(maxLength, line.Length - offset));
+            int contentLength = maxLength - prefix.Length;
+            for (int offset = 0; offset < line.Length; offset += contentLength)
+                yield return prefix + line.Substring(offset, Math.Min(contentLength, line.Length - offset));
         }
     }
 }

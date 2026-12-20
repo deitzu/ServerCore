@@ -254,18 +254,18 @@ namespace ServerCore.Discord
 
                     if (accountId == -1)
                     {
-                        Reply(message, ":x: Invalid or expired link code.");
+                        Reply(message, "**[ERROR]** Invalid or expired link code.");
                         return;
                     }
 
                     EcoShopModule.DB.LinkAccount(message.Author.Id, accountId);
                     EcoShopModule.DB.RemoveVerificationCode(accountId);
-                    Reply(message, ":white_check_mark: Your Discord account has been successfully linked to your TShock account!");
+                    Reply(message, "**[OK]** Your Discord account has been linked to your TShock account.");
                 }
                 catch (Exception ex)
                 {
                     TShock.Log.Error($"ServerCore (Discord): Account linking failed: {ex}");
-                    Reply(message, ":x: Account linking failed. Please try again later.");
+                    Reply(message, "**[ERROR]** Account linking failed. Please try again later.");
                 }
             });
 
