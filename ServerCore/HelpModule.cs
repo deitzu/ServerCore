@@ -76,9 +76,9 @@ namespace ServerCore
             if (player.HasPermission("ecoshop.admin.manage"))
             {
                 player.SendInfoMessage(ScChat.Section("Moderation"));
-                SendCommand(player, "/bansearch <query>", "Search ban records.");
-                SendCommand(player, "/uuidmatch <player>", "Find accounts sharing a UUID.");
-                SendCommand(player, "/ipmatch <player>", "Find accounts sharing an IP.");
+                SendCommand(player, "/sc mod ban <query>", "Search ban identifiers and reasons. Legacy: /bansearch.");
+                SendCommand(player, "/sc mod uuid <player>", "Find accounts sharing a UUID. Legacy: /uuidmatch.");
+                SendCommand(player, "/sc mod ip <player>", "Find accounts sharing an IP. Legacy: /ipmatch.");
             }
         }
 

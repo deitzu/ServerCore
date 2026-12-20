@@ -1,6 +1,6 @@
 # ServerCore Command Audit
 
-> Status: command infrastructure, General, Economy, Shop, Groups, and Permissions are implemented locally on `refactor/command-system`. Canonical routes and legacy shortcuts share handlers and preserve effective permission requirements. Build/test validation is pending because this Cloud Shell has no .NET SDK.
+> Status: command infrastructure, General, Economy, Shop, Groups, Permissions, Operations, and Moderation are implemented locally on `refactor/command-system`. Canonical routes and legacy shortcuts share handlers and preserve effective permission requirements. Build/test validation is pending because this Cloud Shell has no .NET SDK.
 
 ## Scope
 
@@ -77,7 +77,7 @@ The goals are to:
 - Potential new shortcuts such as `/dcstatus` and `/autoupdate` are optional; do not add them without checking the server's registered commands first.
 - The legacy `/shop` name is overloaded: no arguments lists public ranks, `info` shows a rank, and the remaining subcommands are administrative. Canonical routes separate those intents; the legacy command and its `/ranks` alias remain registered.
 - Legacy `/run`, `/tasks`, and `/send` remain separate TShock commands. Their canonical equivalents are namespaced under `/sc ops`.
-- `/sc` dispatches through the generic router. General, Economy, Shop, Groups, Permissions, and Operations routes are migrated locally; Moderation, Discord, and updater routes remain to be migrated.
+- `/sc` dispatches through the generic router. General, Economy, Shop, Groups, Permissions, Operations, and Moderation routes are migrated locally; Discord and updater routes remain to be migrated.
 
 ## Permission and security invariants
 
@@ -167,9 +167,10 @@ Rules:
 
 ### Moderation
 
-- Ban search shows at most five results and a generic continuation message. Make the total count, displayed count, identifier, and reason easy to scan.
-- UUID/IP match outputs should distinguish the target from matching accounts and state clearly when no matches exist.
-- Do not expose raw IP values in the player-facing result unless the existing feature explicitly requires it; current output only lists matching account names.
+- Implemented: `/sc mod ban`, `/sc mod uuid`, and `/sc mod ip` use the existing `ecoshop.admin.manage` permission. Longer `/sc moderation ...` routes and legacy `/bansearch`, `/uuidmatch`, and `/ipmatch` commands remain available.
+- Ban search accepts a multi-word query, shows at most five results, and reports displayed and total counts. Identifier and reason are presented as separate fields, with a generic continuation message when more results exist.
+- UUID/IP match output identifies the target, reports the match count, lists matching account names, and explicitly reports when no other account matches.
+- Raw UUID and IP values are not exposed in player-facing output.
 
 ### Discord
 
@@ -193,7 +194,7 @@ Work in small, independently testable steps. Do not mass-rename every command or
 4. **Shop — implemented locally:** public list/info/buy and admin actions use separate canonical routes; legacy `/shop` syntax remains registered. Build/test validation is pending.
 5. **Groups and permissions — implemented locally:** group grant/revoke/list and permission find/list use canonical routes, preserve legacy commands and permission nodes, and use themed output. Build/test validation is pending.
 6. **Operations — implemented locally:** run/tasks/broadcast use canonical routes, preserve legacy commands and permission nodes, and report queued command counts accurately. Build/test validation is pending.
-7. **Moderation:** migrate ban-search and UUID/IP matching.
+7. **Moderation — implemented locally:** ban search and UUID/IP matching use canonical routes, preserve legacy commands and permissions, and use themed output.
 8. **Discord and updater:** migrate link/token/status and update/download/token routes; retain sensitive-command log suppression.
 9. **Final audit:** update README and developer docs, test every canonical route and alias, check permission parity and command collisions, and run the full CI suite.
 

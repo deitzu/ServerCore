@@ -3,74 +3,178 @@ using System.Linq;
 using System.Collections.Generic;
 using TShockAPI;
 using TShockAPI.DB;
-using ServerCore.Logging;
 
 namespace ServerCore.Moderation
 {
     public static class BanCommands
     {
-        public static void BanSearch(CommandArgs args)
+        private const string Permission = "ecoshop.admin.manage";
+
+        internal static void RegisterCommandRoutes(ScCommandRouter router)
         {
-            if (args.Parameters.Count < 1)
+            router.Register(
+                "mod",
+                Permission,
+                "/sc mod <ban|uuid|ip> ...",
+                ShowHelpRoute,
+                aliases: new[] { "moderation" });
+
+            router.Register(
+                "mod ban",
+                Permission,
+                "/sc mod ban <query>",
+                BanSearchRoute,
+                aliases: new[] { "moderation ban-search" });
+
+            router.Register(
+                "mod uuid",
+                Permission,
+                "/sc mod uuid <player>",
+                UuidMatchRoute,
+                aliases: new[] { "moderation uuid-match" });
+
+            router.Register(
+                "mod ip",
+                Permission,
+                "/sc mod ip <player>",
+                IpMatchRoute,
+                aliases: new[] { "moderation ip-match" });
+        }
+
+        public static void BanSearch(CommandArgs args) =>
+            BanSearch(args.Player, args.Parameters);
+
+        public static void UuidMatch(CommandArgs args) =>
+            UuidMatch(args.Player, args.Parameters);
+
+        public static void IpMatch(CommandArgs args) =>
+            IpMatch(args.Player, args.Parameters);
+
+        private static void BanSearchRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            BanSearch(player, arguments);
+
+        private static void UuidMatchRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            UuidMatch(player, arguments);
+
+        private static void IpMatchRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            IpMatch(player, arguments);
+
+        private static void ShowHelpRoute(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            ScChat.SendHeader(player, "Moderation Tools");
+            player.SendInfoMessage(ScChat.Command("/sc mod ban <query>", "Search ban identifiers and reasons."));
+            player.SendInfoMessage(ScChat.Command("/sc mod uuid <player>", "Find accounts sharing a UUID."));
+            player.SendInfoMessage(ScChat.Command("/sc mod ip <player>", "Find accounts sharing an IP."));
+            player.SendInfoMessage(ScChat.Field("Legacy", "/bansearch, /uuidmatch, /ipmatch"));
+
+            if (arguments.Count > 0 &&
+                !arguments[0].Equals("help", StringComparison.OrdinalIgnoreCase))
             {
-                args.Player.SendErrorMessage("Syntax: /bansearch <query>");
+                ScChat.SendError(player, $"Unknown moderation action '{arguments[0]}'.");
+            }
+        }
+
+        private static void BanSearch(TSPlayer player, IReadOnlyList<string> parameters)
+        {
+            string query = string.Join(" ", parameters).Trim();
+            if (query.Length == 0)
+            {
+                ScChat.SendError(player, "Syntax: /sc mod ban <query>");
                 return;
             }
 
-            string query = args.Parameters[0];
-            var bans = TShock.Bans.Bans.Values.Where(b =>
-                (b.Identifier != null && b.Identifier.Contains(query, StringComparison.OrdinalIgnoreCase)) ||
-                (b.Reason != null && b.Reason.Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
+            var bans = TShock.Bans.Bans.Values.Where(ban =>
+                (ban.Identifier != null && ban.Identifier.Contains(query, StringComparison.OrdinalIgnoreCase)) ||
+                (ban.Reason != null && ban.Reason.Contains(query, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+
+            ScChat.SendHeader(player, "Ban Search");
+            player.SendInfoMessage(ScChat.Field("Query", query));
 
             if (bans.Count == 0)
             {
-                args.Player.SendErrorMessage("No bans found matching your query.");
+                ScChat.SendWarning(player, "No bans found matching your query.");
                 return;
             }
 
-            args.Player.SendInfoMessage($"--- Ban Search Results ({bans.Count}) ---");
-            foreach (var ban in bans.Take(5))
+            var displayed = bans.Take(5).ToArray();
+            player.SendInfoMessage(ScChat.Field("Results", $"{displayed.Length} shown / {bans.Count} total"));
+
+            foreach (var ban in displayed)
             {
-                args.Player.SendInfoMessage($"[c/FF0000:Identifier: {ban.Identifier}]");
-                args.Player.SendInfoMessage($"  Reason: {ban.Reason}");
+                string identifier = string.IsNullOrWhiteSpace(ban.Identifier)
+                    ? "(no identifier)"
+                    : ban.Identifier;
+                string reason = string.IsNullOrWhiteSpace(ban.Reason)
+                    ? "(no reason)"
+                    : ban.Reason;
+
+                player.SendInfoMessage(ScChat.Field("Identifier", identifier));
+                player.SendInfoMessage(ScChat.Field("Reason", reason));
             }
-            if (bans.Count > 5) args.Player.SendInfoMessage("...and more results.");
+
+            if (bans.Count > displayed.Length)
+                ScChat.SendWarning(player, "More results are available. Narrow the query to see other matches.");
         }
 
-        public static void UuidMatch(CommandArgs args)
+        private static void UuidMatch(TSPlayer player, IReadOnlyList<string> parameters)
         {
-            if (args.Parameters.Count < 1)
+            string targetName = string.Join(" ", parameters).Trim();
+            if (targetName.Length == 0)
             {
-                args.Player.SendErrorMessage("Syntax: /uuidmatch <player>");
+                ScChat.SendError(player, "Syntax: /sc mod uuid <player>");
                 return;
             }
 
-            string targetName = args.Parameters[0];
             var user = TShock.UserAccounts.GetUserAccountByName(targetName);
             if (user == null)
             {
                 var players = TSPlayer.FindByNameOrID(targetName);
-                if (players.Count == 0) { args.Player.SendErrorMessage("Player not found."); return; }
+                if (players.Count == 0)
+                {
+                    ScChat.SendError(player, "Player not found.");
+                    return;
+                }
+
                 user = players[0].Account;
             }
 
-            if (user == null) { args.Player.SendErrorMessage("Player has no account."); return; }
-
-            var matches = TShock.UserAccounts.GetUserAccounts().Where(a => a.UUID == user.UUID && a.ID != user.ID).ToList();
-            args.Player.SendInfoMessage($"--- UUID Matches for {user.Name} ---");
-            if (matches.Count == 0) args.Player.SendInfoMessage("No matches found.");
-            else args.Player.SendInfoMessage(string.Join(", ", matches.Select(a => a.Name)));
-        }
-
-        public static void IpMatch(CommandArgs args)
-        {
-            if (args.Parameters.Count < 1)
+            if (user == null)
             {
-                args.Player.SendErrorMessage("Syntax: /ipmatch <player>");
+                ScChat.SendError(player, "Player has no account.");
                 return;
             }
 
-            string targetName = args.Parameters[0];
+            var matches = TShock.UserAccounts.GetUserAccounts()
+                .Where(account =>
+                    !string.IsNullOrWhiteSpace(account.UUID) &&
+                    account.UUID.Equals(user.UUID, StringComparison.OrdinalIgnoreCase) &&
+                    account.ID != user.ID)
+                .ToList();
+
+            ScChat.SendHeader(player, "UUID Matches");
+            player.SendInfoMessage(ScChat.Field("Target", user.Name));
+            player.SendInfoMessage(ScChat.Field("Matches", matches.Count.ToString()));
+
+            if (matches.Count == 0)
+            {
+                ScChat.SendWarning(player, "No other accounts share this UUID.");
+                return;
+            }
+
+            foreach (var match in matches)
+                player.SendInfoMessage(ScChat.Field("Account", match.Name));
+        }
+
+        private static void IpMatch(TSPlayer player, IReadOnlyList<string> parameters)
+        {
+            string targetName = string.Join(" ", parameters).Trim();
+            if (targetName.Length == 0)
+            {
+                ScChat.SendError(player, "Syntax: /sc mod ip <player>");
+                return;
+            }
+
             var user = TShock.UserAccounts.GetUserAccountByName(targetName);
             string displayName;
             string[] targetIps;
@@ -85,7 +189,7 @@ namespace ServerCore.Moderation
                 var players = TSPlayer.FindByNameOrID(targetName);
                 if (players.Count == 0)
                 {
-                    args.Player.SendErrorMessage("Player not found.");
+                    ScChat.SendError(player, "Player not found.");
                     return;
                 }
 
@@ -96,7 +200,7 @@ namespace ServerCore.Moderation
 
             if (targetIps.Length == 0)
             {
-                args.Player.SendErrorMessage("No IP found for player.");
+                ScChat.SendError(player, "No IP data is available for this player.");
                 return;
             }
 
@@ -106,9 +210,18 @@ namespace ServerCore.Moderation
                     targetIps.Any(ip => IpUtils.Contains(account.KnownIps, ip)))
                 .ToList();
 
-            args.Player.SendInfoMessage($"--- IP Matches for {displayName} ---");
-            if (matches.Count == 0) args.Player.SendInfoMessage("No matches found.");
-            else args.Player.SendInfoMessage(string.Join(", ", matches.Select(account => account.Name)));
+            ScChat.SendHeader(player, "IP Matches");
+            player.SendInfoMessage(ScChat.Field("Target", displayName));
+            player.SendInfoMessage(ScChat.Field("Matches", matches.Count.ToString()));
+
+            if (matches.Count == 0)
+            {
+                ScChat.SendWarning(player, "No other accounts share a known IP.");
+                return;
+            }
+
+            foreach (var match in matches)
+                player.SendInfoMessage(ScChat.Field("Account", match.Name));
         }
     }
 }
