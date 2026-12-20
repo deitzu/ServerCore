@@ -62,7 +62,8 @@ namespace ServerCore.Tests
             Assert.NotNull(root);
             Assert.NotNull(unknown);
             Assert.Equal("mod", root.Path);
-            Assert.Equal("mod", unknown.Path);
+            Assert.Equal("moderation", unknown.Path);
+            Assert.Equal("mod", unknown.CanonicalPath);
             Assert.Equal("ecoshop.admin.manage", root.Permission);
             Assert.Same(root.Handler, unknown.Handler);
             Assert.Equal(new[] { "unknown" }, unknown.Arguments);
