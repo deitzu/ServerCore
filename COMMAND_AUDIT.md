@@ -1,0 +1,203 @@
+# ServerCore Command Audit
+
+> Status: initial audit and proposed command map. No command registrations or output behavior are changed by this document alone.
+
+## Scope
+
+This audit covers the active plugin implementation under `ServerCore/`. The archived standalone projects at `EasyGroup/`, `EcoShop/`, and `FindPerms/` are historical copies and are not the source of truth.
+
+The goals are to:
+
+1. Give ServerCore one predictable canonical command namespace.
+2. Keep short commands for common actions.
+3. Preserve existing commands as compatibility aliases where they do not collide with other plugins.
+4. Make command output readable and visually consistent using Terraria chat tags.
+5. Keep styling local to ServerCore-owned handlers. Do not globally intercept or restyle TShock, other plugins, or arbitrary commands executed by `/run`.
+6. Preserve each command's effective permission requirements and sensitive-command logging behavior.
+
+## Naming conventions
+
+- Canonical command format: `/sc <module> <action> [arguments]`.
+- Module names are nouns: `economy`, `shop`, `groups`, `permissions`, `operations`, `moderation`, `discord`, `update`.
+- Actions are short verbs or established nouns: `balance`, `pay`, `list`, `info`, `grant`, `revoke`, `status`, `download`.
+- Use kebab-case for multiword actions: `ban-search`, `uuid-match`, `set-price`.
+- Keep the nesting to at most three command tokens after the slash.
+- `/sc` and `/servercore` remain the general entry points. `/sc` with no arguments should behave like `/sc help`.
+- Common actions retain concise shortcuts. Existing aliases are compatibility paths, not separate implementations.
+- A shortcut must dispatch to the same underlying handler and permission check as its canonical route.
+- Registering a shortcut must not silently take over a command name already owned by TShock or another plugin. Check for collisions before adding registrations.
+
+## Proposed canonical command map
+
+| Module | Canonical route | Existing command(s) / alias(es) | Current permission |
+|---|---|---|---|
+| General | `/sc help` | `/sc`, `/servercore` | `servercore.help` |
+| Economy | `/sc economy balance [player]` | `/balance`, `/bal`, `/money` | `ecoshop.user.balance` |
+| Economy | `/sc economy pay <player> <amount>` | `/pay` | `ecoshop.user.pay` |
+| Economy | `/sc economy leaderboard [limit]` | `/leaderboard`, `/lb` | `ecoshop.user.balance` |
+| Economy admin | `/sc economy admin give <player> <amount>` | `/eco give` | `ecoshop.admin.manage` |
+| Economy admin | `/sc economy admin take <player> <amount>` | `/eco take` | `ecoshop.admin.manage` |
+| Economy admin | `/sc economy admin set <player> <amount>` | `/eco set` | `ecoshop.admin.manage` |
+| Economy admin | `/sc economy admin reload` | `/eco reload` | `ecoshop.admin.manage` |
+| Shop | `/sc shop list` | `/shop`, `/ranks` | `ecoshop.user.shop` |
+| Shop | `/sc shop info <rank>` | `/shop info <rank>` | `ecoshop.user.shop` |
+| Shop | `/sc shop buy <rank>` | `/buyrank <rank>` | `ecoshop.user.buy` |
+| Shop admin | `/sc shop admin list` | `/shop list` | `ecoshop.admin.manage` |
+| Shop admin | `/sc shop admin add <group> <name> <price>` | `/shop add` | `ecoshop.admin.manage` |
+| Shop admin | `/sc shop admin remove <group>` | `/shop del` | `ecoshop.admin.manage` |
+| Shop admin | `/sc shop admin set-price <group> <price>` | `/shop setprice` | `ecoshop.admin.manage` |
+| Shop admin | `/sc shop admin set-name <group> <name>` | `/shop setname` | `ecoshop.admin.manage` |
+| Shop admin | `/sc shop admin set-group <old> <new>` | `/shop setgroup` | `ecoshop.admin.manage` |
+| Shop admin | `/sc shop admin clear` | `/shop clear` | `ecoshop.admin.manage` |
+| Groups | `/sc groups grant <group> <command>` | `/egroup addcommand` | `easygroup.admin` |
+| Groups | `/sc groups revoke <group> <command>` | `/egroup delcommand` | `easygroup.admin` |
+| Groups | `/sc groups list <group>` | `/egroup listcommand` | `easygroup.admin` |
+| Permissions | `/sc permissions find <command>` | `/findperm <command>` | `findperms.use` |
+| Permissions | `/sc permissions list` | `/findperm permlist` | `findperms.use` |
+| Operations | `/sc operations run <command1; command2>` | `/run` | `ecoshop.admin.manage` |
+| Operations | `/sc operations tasks` | `/tasks` | `ecoshop.admin.manage` |
+| Operations | `/sc operations broadcast <r,g,b> <message>` | `/send` | `ecoshop.admin.manage` |
+| Moderation | `/sc moderation ban-search <query>` | `/bansearch` | `ecoshop.admin.manage` |
+| Moderation | `/sc moderation uuid-match <player>` | `/uuidmatch` | `ecoshop.admin.manage` |
+| Moderation | `/sc moderation ip-match <player>` | `/ipmatch` | `ecoshop.admin.manage` |
+| Discord | `/sc discord status` | No current short alias | `servercore.help` + `servercore.admin` |
+| Discord | `/sc discord link` | `/link` | `servercore.user` |
+| Discord admin | `/sc discord token set <token>` | `/setdiscordtoken` | `servercore.admin` |
+| Updates | `/sc update download <url|--latest>` | `/scupdate`, `/supdate` | `servercore.admin` |
+| Updates | `/sc update autoupdate <on|off>` | No current short alias | `servercore.help` + `servercore.admin` |
+| Updates admin | `/sc update token set <token>` | `/settoken` | `servercore.admin` |
+
+### Alias notes
+
+- Preserve every existing command name as a compatibility alias unless a real collision is found.
+- Potential new shortcuts such as `/dcstatus` and `/autoupdate` are optional; do not add them without checking the server's registered commands first.
+- The `/shop` name is overloaded: no arguments lists public ranks, `info` shows a rank, and the remaining subcommands are administrative. The canonical routes should separate those intents while preserving the old syntax.
+- The current `/sc run` help entry is inaccurate: the implementation registers `/run` as a separate command. The canonical route above fixes the documentation mismatch.
+- The current `/sc` command is a help/status handler, not yet a generic router. Canonical nested routes are proposals until the dispatcher is implemented.
+
+## Permission and security invariants
+
+The canonical route and its shortcut must enforce the same permission requirement. Do not weaken the current permission model while consolidating command names.
+
+| Command family | Existing permission behavior |
+|---|---|
+| General help | `servercore.help` |
+| Discord link | `servercore.user` |
+| Discord token | `servercore.admin`; command logging is disabled |
+| Discord status | `servercore.help` at the root and an additional `servercore.admin` check |
+| Updater download / GitHub token | `servercore.admin`; token command logging is disabled |
+| Auto-update toggle | `servercore.help` at the root and an additional `servercore.admin` check |
+| Economy player commands | `ecoshop.user.balance` or `ecoshop.user.pay` |
+| Shop player commands | `ecoshop.user.shop` or `ecoshop.user.buy` |
+| Economy / shop administration | `ecoshop.admin.manage` |
+| Group permission management | `easygroup.admin` |
+| Permission lookup | `findperms.use` |
+| Operations and manual moderation tools | `ecoshop.admin.manage` |
+
+Sensitive token parameters must remain excluded from TShock command logs. User-supplied broadcast text must remain exactly the supplied message; do not wrap or reformat it with the ServerCore chat theme.
+
+## Output style guide
+
+Use Terraria chat tags in ServerCore-owned responses only. Do not override `TSPlayer.SendMessage` globally, patch TShock output, or restyle results emitted by third-party commands invoked through `/run`.
+
+| Purpose | Color tag |
+|---|---|
+| ServerCore identity | `[c/55CCFF:ServerCore]` |
+| Section / heading | `[c/86D9FF:Heading]` |
+| Secondary label | `[c/AAAAAA:Label]` |
+| Main value | `[c/FFFFFF:Value]` |
+| Success / enabled | `[c/55DD88:Success]` |
+| Error / unavailable | `[c/FF5555:Error]` |
+| Warning / pending / disabled | `[c/FFD166:Warning]` |
+
+Rules:
+
+- Keep one consistent ServerCore prefix for custom output. Avoid repeating the prefix on every row of a multi-line table.
+- Give headings, labels, values, and statuses different visual roles.
+- Use item and player tags only where they add meaning (for example, item rewards or player references); do not use them decoratively.
+- Do not nest Terraria chat tags. Build each colored segment as a separate tag.
+- Preserve TShock's native success/error delivery methods where practical; the helper should produce valid tagged text rather than intercepting the player object.
+- Keep output compact. Avoid verbose prose when a clear status/value pair is enough.
+- Error messages should say what failed and, when useful, how to correct it. Do not expose raw exception details to players when they are intended for server logs.
+
+## Output audit findings
+
+### General help and Discord status
+
+- `/sc` currently prints a long, plain-text help listing with categories but no consistent distinction between command names, descriptions, and headings.
+- `/sc discord status` prints diagnostic lines in a flat list. A grouped dashboard layout is more readable.
+- `/sc autoupdate` and Discord status have additional permission checks inside the help handler.
+
+### Economy
+
+- Balance output uses one generic success message; visually separate the balance value from the account label.
+- Leaderboard output is a plain numbered list; distinguish the top ranks and align names and balances consistently.
+- Pay has useful validation, including online/login checks, self-payment prevention, insufficient funds, and overflow protection. Preserve the success notice to both sender and recipient.
+- Admin give/take/set responses should identify the operation, target, and amount consistently.
+- `/eco reload` reports a legacy module name (`EcoShopModule`) in its success message.
+
+### Shop
+
+- Public rank listing and administrative listing currently share the `/shop` handler but have different permission behavior.
+- Public list output shows display name, group, and price on one plain line.
+- Rank details include prefix, suffix, and accessible permissions/commands, but headings and fields are not visually distinguished.
+- Purchase output is a single success line; show rank and cost clearly. Preserve all existing balance and group validation.
+
+### Groups and permissions
+
+- EasyGroup help and invalid-syntax messages use inconsistent names (`addcommand`, `delcommand`) and prose.
+- Group grant/revoke results can identify the group, command, and permission nodes separately.
+- Permission lookup output can distinguish canonical command name, aliases, permission requirement, and description.
+- Permission list can group by permission and keep the existing note about permissions not attached to commands.
+
+### Operations
+
+- `/run` queues commands for later execution but reports `Executed N commands` immediately. This is a timing/accuracy issue: the message should say they were queued, or completion reporting should wait until all queued actions finish.
+- The current count can include empty segments caused by repeated/trailing semicolons; count only non-empty parsed commands.
+- `/tasks` should show task name, enabled state, command, interval, and last run as separate fields.
+- `/send` is a server-wide broadcast. Keep its message body and chosen RGB color untouched; only style local validation/confirmation if one is added.
+
+### Moderation
+
+- Ban search shows at most five results and a generic continuation message. Make the total count, displayed count, identifier, and reason easy to scan.
+- UUID/IP match outputs should distinguish the target from matching accounts and state clearly when no matches exist.
+- Do not expose raw IP values in the player-facing result unless the existing feature explicitly requires it; current output only lists matching account names.
+
+### Discord
+
+- Link instructions are split into several info lines and can be presented as a numbered, themed flow.
+- Verification code remains prominent and private; retain the ten-minute expiry warning.
+- Token input must remain unlogged. Success should mention that a restart is required without printing the token.
+
+### Updater
+
+- Download status currently sends a start message and later a completion/failure message. Preserve that asynchronous lifecycle.
+- The URL downloader and latest-release downloader should identify what is being downloaded and whether it is staged for the next restart.
+- Keep public release downloads distinct from background GitHub Actions artifact updates; the latter still require the configured PAT.
+
+## Implementation sequence
+
+Work in small, independently testable steps. Do not mass-rename every command or rewrite all output strings in a single pass.
+
+1. **Command infrastructure:** implement the `ScChat` text/tag helper and a central `/sc` dispatcher without changing the existing handler behavior yet. Confirm the TShock `CommandArgs` API and command-registration collision behavior before wiring routes.
+2. **General module:** convert `/sc help`, `/sc discord status`, and `/sc autoupdate` to the canonical router and themed output.
+3. **Economy:** migrate balance, pay, leaderboard, and admin economy routes; preserve short aliases and permission semantics.
+4. **Shop:** split public list/info/buy from shop administration while preserving legacy `/shop` syntax.
+5. **Groups and permissions:** migrate the two utility modules and revise their help output.
+6. **Operations:** migrate run/tasks/broadcast and correct the queued-vs-executed message semantics.
+7. **Moderation:** migrate ban-search and UUID/IP matching.
+8. **Discord and updater:** migrate link/token/status and update/download/token routes; retain sensitive-command log suppression.
+9. **Final audit:** update README and developer docs, test every canonical route and alias, check permission parity and command collisions, and run the full CI suite.
+
+## Validation checklist
+
+For every module:
+
+- Canonical route invokes the same handler as its shortcut.
+- Existing aliases continue to work unless explicitly documented as deprecated.
+- Unauthorized players cannot access the canonical route or any alias.
+- No token or other sensitive argument is written to command logs.
+- Output uses only the ServerCore style helper where intended.
+- TShock and third-party output remains untouched.
+- Invalid syntax displays the canonical usage string and relevant shortcut where helpful.
+- Tests cover argument routing, alias equivalence, permission gates, and output formatting.
