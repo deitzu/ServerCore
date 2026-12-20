@@ -49,14 +49,14 @@ namespace ServerCore
             SendCommand(player, "/sc eco bal [player]", "View a balance. Aliases: /bal, /balance, /money.");
             SendCommand(player, "/sc eco pay <player> <amount>", "Transfer funds. Alias: /pay.");
             SendCommand(player, "/sc eco lb [limit]", "View the wealth leaderboard. Aliases: /lb, /leaderboard.");
-            SendCommand(player, "/shop|/ranks", "List available ranks.");
-            SendCommand(player, "/shop info <rank>", "View rank details.");
-            SendCommand(player, "/buyrank <rank>", "Purchase a rank.");
+            SendCommand(player, "/sc shop list", "List available ranks. Aliases: /sc shop, /shop, /ranks.");
+            SendCommand(player, "/sc shop info <rank>", "View rank details. Legacy: /shop info <rank>.");
+            SendCommand(player, "/sc shop buy <rank>", "Purchase a rank. Legacy: /buyrank <rank>.");
 
             player.SendInfoMessage(ScChat.Section("Administration"));
             SendCommand(player, "/sc eco admin <give|take|set|reload> ...", "Manage player balances. Alias: /eco.");
+            SendCommand(player, "/sc shop admin <action> ...", "Manage shop entries. Legacy: /shop <add|del|setprice|setname|setgroup|list|clear>.");
             SendCommand(player, "/egroup <addcommand|delcommand|listcommand> ...", "Manage group commands.");
-            SendCommand(player, "/shop <add|del|setprice|setname|setgroup|list|clear>", "Manage shop entries.");
             SendCommand(player, "/sc update auto <on|off>", "Toggle background updates. Aliases: /sc update autoupdate, /sc autoupdate.");
             SendCommand(player, "/sc discord status", "View Discord gateway and command status.");
             SendCommand(player, "/scupdate|/supdate <url|--latest>", "Stage a public release or URL update.");

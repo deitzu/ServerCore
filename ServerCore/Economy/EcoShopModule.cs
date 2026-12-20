@@ -102,6 +102,74 @@ namespace ServerCore.Economy
                 "/sc eco admin reload",
                 (player, arguments) => EconomyCommands.AdminEco(player, PrependSubcommand("reload", arguments)),
                 aliases: new[] { "economy admin reload" });
+
+            const string shopPermission = "ecoshop.user.shop";
+            const string shopAdminPermission = "ecoshop.admin.manage";
+
+            // The bare shop route is a shortcut for the public rank list.
+            router.Register(
+                "shop list",
+                shopPermission,
+                "/sc shop list",
+                ShopCommands.ShowShopList,
+                aliases: new[] { "shop" });
+            router.Register(
+                "shop info",
+                shopPermission,
+                "/sc shop info <rank>",
+                ShopCommands.ShowRankInfoRoute);
+            router.Register(
+                "shop buy",
+                "ecoshop.user.buy",
+                "/sc shop buy <rank>",
+                ShopCommands.BuyRankRoute);
+
+            // Legacy /shop is gated by ecoshop.user.shop before its handler checks
+            // ecoshop.admin.manage. The route handlers preserve both requirements.
+            router.Register(
+                "shop admin",
+                shopAdminPermission,
+                "/sc shop admin <list|add|remove|price|rename|group|clear> ...",
+                ShopCommands.ShowShopAdminHelp);
+            router.Register(
+                "shop admin list",
+                shopAdminPermission,
+                "/sc shop admin list",
+                ShopCommands.AdminListRoute);
+            router.Register(
+                "shop admin add",
+                shopAdminPermission,
+                "/sc shop admin add <group> <name> <price>",
+                ShopCommands.AdminAddRoute);
+            router.Register(
+                "shop admin remove",
+                shopAdminPermission,
+                "/sc shop admin remove <group>",
+                ShopCommands.AdminRemoveRoute,
+                aliases: new[] { "shop admin del" });
+            router.Register(
+                "shop admin price",
+                shopAdminPermission,
+                "/sc shop admin price <group> <price>",
+                ShopCommands.AdminPriceRoute,
+                aliases: new[] { "shop admin set-price", "shop admin setprice" });
+            router.Register(
+                "shop admin rename",
+                shopAdminPermission,
+                "/sc shop admin rename <group> <name>",
+                ShopCommands.AdminRenameRoute,
+                aliases: new[] { "shop admin set-name", "shop admin setname" });
+            router.Register(
+                "shop admin group",
+                shopAdminPermission,
+                "/sc shop admin group <old> <new>",
+                ShopCommands.AdminGroupRoute,
+                aliases: new[] { "shop admin set-group", "shop admin setgroup" });
+            router.Register(
+                "shop admin clear",
+                shopAdminPermission,
+                "/sc shop admin clear",
+                ShopCommands.AdminClearRoute);
         }
 
         private static IReadOnlyList<string> PrependSubcommand(

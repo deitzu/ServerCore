@@ -1,6 +1,6 @@
 # ServerCore Command Audit
 
-> Status: command infrastructure, General, and Economy are implemented locally on `refactor/command-system`. Economy canonical routes and legacy shortcuts share handlers and permission requirements. Build/test validation is pending because this Cloud Shell has no .NET SDK.
+> Status: command infrastructure, General, Economy, and Shop are implemented locally on `refactor/command-system`. Canonical routes and legacy shortcuts share handlers and preserve effective permission requirements. Build/test validation is pending because this Cloud Shell has no .NET SDK.
 
 ## Scope
 
@@ -42,16 +42,17 @@ The goals are to:
 | Economy admin | `/sc eco admin take <player> <amount>` | `/sc economy admin take`, `/eco take` | `ecoshop.admin.manage` |
 | Economy admin | `/sc eco admin set <player> <amount>` | `/sc economy admin set`, `/eco set` | `ecoshop.admin.manage` |
 | Economy admin | `/sc eco admin reload` | `/sc economy admin reload`, `/eco reload` | `ecoshop.admin.manage` |
-| Shop | `/sc shop list` | `/shop`, `/ranks` | `ecoshop.user.shop` |
+| Shop | `/sc shop list` | `/sc shop`, `/shop`, `/ranks` | `ecoshop.user.shop` |
 | Shop | `/sc shop info <rank>` | `/shop info <rank>` | `ecoshop.user.shop` |
 | Shop | `/sc shop buy <rank>` | `/buyrank <rank>` | `ecoshop.user.buy` |
-| Shop admin | `/sc shop admin list` | `/shop list` | `ecoshop.admin.manage` |
-| Shop admin | `/sc shop admin add <group> <name> <price>` | `/shop add` | `ecoshop.admin.manage` |
-| Shop admin | `/sc shop admin remove <group>` | `/shop del` | `ecoshop.admin.manage` |
-| Shop admin | `/sc shop admin price <group> <price>` | `/shop setprice` | `ecoshop.admin.manage` |
-| Shop admin | `/sc shop admin rename <group> <name>` | `/shop setname` | `ecoshop.admin.manage` |
-| Shop admin | `/sc shop admin group <old> <new>` | `/shop setgroup` | `ecoshop.admin.manage` |
-| Shop admin | `/sc shop admin clear` | `/shop clear` | `ecoshop.admin.manage` |
+| Shop admin | `/sc shop admin <action> ...` | `/sc shop admin` (admin usage) | `ecoshop.admin.manage` + `ecoshop.user.shop` |
+| Shop admin | `/sc shop admin list` | `/shop list` | `ecoshop.admin.manage` + `ecoshop.user.shop` |
+| Shop admin | `/sc shop admin add <group> <name> <price>` | `/shop add` | `ecoshop.admin.manage` + `ecoshop.user.shop` |
+| Shop admin | `/sc shop admin remove <group>` | `/sc shop admin del`, `/shop del` | `ecoshop.admin.manage` + `ecoshop.user.shop` |
+| Shop admin | `/sc shop admin price <group> <price>` | `/sc shop admin set-price`, `/sc shop admin setprice`, `/shop setprice` | `ecoshop.admin.manage` + `ecoshop.user.shop` |
+| Shop admin | `/sc shop admin rename <group> <name>` | `/sc shop admin set-name`, `/sc shop admin setname`, `/shop setname` | `ecoshop.admin.manage` + `ecoshop.user.shop` |
+| Shop admin | `/sc shop admin group <old> <new>` | `/sc shop admin set-group`, `/sc shop admin setgroup`, `/shop setgroup` | `ecoshop.admin.manage` + `ecoshop.user.shop` |
+| Shop admin | `/sc shop admin clear` | `/shop clear` | `ecoshop.admin.manage` + `ecoshop.user.shop` |
 | Groups | `/sc groups grant <group> <command>` | `/egroup addcommand` | `easygroup.admin` |
 | Groups | `/sc groups revoke <group> <command>` | `/egroup delcommand` | `easygroup.admin` |
 | Groups | `/sc groups list <group>` | `/egroup listcommand` | `easygroup.admin` |
@@ -74,9 +75,9 @@ The goals are to:
 
 - Preserve every existing command name as a compatibility alias unless a real collision is found.
 - Potential new shortcuts such as `/dcstatus` and `/autoupdate` are optional; do not add them without checking the server's registered commands first.
-- The `/shop` name is overloaded: no arguments lists public ranks, `info` shows a rank, and the remaining subcommands are administrative. The canonical routes should separate those intents while preserving the old syntax.
+- The legacy `/shop` name is overloaded: no arguments lists public ranks, `info` shows a rank, and the remaining subcommands are administrative. Canonical routes separate those intents; the legacy command and its `/ranks` alias remain registered.
 - The current `/sc run` help entry is inaccurate: the implementation registers `/run` as a separate command. The canonical route above fixes the documentation mismatch.
-- `/sc` now dispatches through the generic router, but only the General routes are migrated so far. Other canonical nested routes remain proposals until their modules are migrated.
+- `/sc` dispatches through the generic router. General, Economy, and Shop routes are migrated locally; the remaining canonical nested routes are proposals until their modules are migrated.
 
 ## Permission and security invariants
 
@@ -92,7 +93,8 @@ The canonical route and its shortcut must enforce the same permission requiremen
 | Auto-update toggle | `servercore.help` at the root and an additional `servercore.admin` check |
 | Economy player commands | `ecoshop.user.balance` or `ecoshop.user.pay` |
 | Shop player commands | `ecoshop.user.shop` or `ecoshop.user.buy` |
-| Economy / shop administration | `ecoshop.admin.manage` |
+| Shop administration | `ecoshop.admin.manage` and `ecoshop.user.shop` (the legacy `/shop` entry point requires both) |
+| Economy administration | `ecoshop.admin.manage` |
 | Group permission management | `easygroup.admin` |
 | Permission lookup | `findperms.use` |
 | Operations and manual moderation tools | `ecoshop.admin.manage` |
@@ -142,10 +144,11 @@ Rules:
 
 ### Shop
 
-- Public rank listing and administrative listing currently share the `/shop` handler but have different permission behavior.
-- Public list output shows display name, group, and price on one plain line.
-- Rank details include prefix, suffix, and accessible permissions/commands, but headings and fields are not visually distinguished.
-- Purchase output is a single success line; show rank and cost clearly. Preserve all existing balance and group validation.
+- Implemented: canonical public routes `/sc shop list`, `/sc shop info <rank>`, and `/sc shop buy <rank>`; `/sc shop` is a list shortcut.
+- Implemented: admin routes split into `list`, `add`, `remove`, `price`, `rename`, `group`, and `clear`. Former compound spellings such as `set-price`, `set-name`, and `set-group` remain aliases.
+- Legacy `/shop`, `/ranks`, `/shop info`, admin subcommands, and `/buyrank` remain available through their existing TShock registrations.
+- Admin routes preserve the legacy effective permission pair: `ecoshop.admin.manage` plus `ecoshop.user.shop`.
+- Shop listing, rank details, admin listing, mutation results, and purchase results now use the ServerCore chat theme. Purchase validation and economy updates remain in place.
 
 ### Groups and permissions
 
@@ -186,7 +189,7 @@ Work in small, independently testable steps. Do not mass-rename every command or
 1. **Command infrastructure — implemented locally:** `ScChat` provides Terraria chat-tag helpers, and the `/sc` dispatcher supports longest-prefix route matching, aliases, and route-level permission checks.
 2. **General module — implemented locally:** help, Discord status, and auto-update use the router and themed output. The shared command registration uses TShock's no-permission constructor overload; each route owns its permission requirement. Build/test validation is still pending.
 3. **Economy — implemented locally:** compact `eco` routes (`bal`, `pay`, `lb`, `admin`) use shared handlers, themed output, and the existing permission nodes. Longer route spellings remain aliases. Build/test validation is still pending.
-4. **Shop:** split public list/info/buy from shop administration while preserving legacy `/shop` syntax.
+4. **Shop — implemented locally:** public list/info/buy and admin actions use separate canonical routes; legacy `/shop` syntax remains registered. Build/test validation is pending.
 5. **Groups and permissions:** migrate the two utility modules and revise their help output.
 6. **Operations:** migrate run/tasks/broadcast and correct the queued-vs-executed message semantics.
 7. **Moderation:** migrate ban-search and UUID/IP matching.

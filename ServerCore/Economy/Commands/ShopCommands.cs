@@ -1,217 +1,193 @@
+using ServerCore;
 using TShockAPI;
-using System.Linq;
-using System.Collections.Generic;
 
 namespace ServerCore.Economy.Commands
 {
     public static class ShopCommands
     {
+        private const string ShopPermission = "ecoshop.user.shop";
+        private const string AdminPermission = "ecoshop.admin.manage";
+
         public static void ListShop(CommandArgs args)
         {
-            if (args.Parameters.Count > 0 && args.Parameters[0].ToLower() == "help")
+            TSPlayer player = args.Player;
+            IReadOnlyList<string> parameters = args.Parameters;
+
+            if (parameters.Count > 0 && parameters[0].Equals("help", StringComparison.OrdinalIgnoreCase))
             {
-                args.Player.SendInfoMessage("--- Shop Help ---");
-                args.Player.SendInfoMessage("/shop - List all ranks available for purchase.");
-                args.Player.SendInfoMessage("/shop info <rankName> - View detailed info about a rank.");
-                args.Player.SendInfoMessage("/buyrank <rankName> - Buy a specific rank from the shop.");
-                if (args.Player.HasPermission("ecoshop.admin.manage"))
-                {
-                    args.Player.SendInfoMessage("/shop add <group> <displayName> <price> - Add rank to shop.");
-                    args.Player.SendInfoMessage("/shop del <group> - Remove rank from shop.");
-                    args.Player.SendInfoMessage("/shop setprice <group> <price> - Update rank price.");
-                    args.Player.SendInfoMessage("/shop setname <group> <newDisplayName> - Update rank display name.");
-                    args.Player.SendInfoMessage("/shop setgroup <oldGroup> <newGroup> - Change rank's TShock group.");
-                    args.Player.SendInfoMessage("/shop clear - Remove all ranks from shop.");
-                    args.Player.SendInfoMessage("/shop list - Detailed admin rank list.");
-                }
+                ShowHelp(player);
                 return;
             }
 
-            if (args.Parameters.Count >= 1)
+            if (parameters.Count > 0 &&
+                parameters[0].Equals("info", StringComparison.OrdinalIgnoreCase))
             {
-                string sub = args.Parameters[0].ToLower();
-                if (sub == "info" && args.Parameters.Count >= 2)
-                {
-                    ShowRankInfo(args);
-                    return;
-                }
-
-                if (args.Player.HasPermission("ecoshop.admin.manage"))
-                {
-                    switch (sub)
-                    {
-                        case "list":
-                            args.Player.SendInfoMessage("--- Admin Rank List ---");
-                            foreach (var r in EcoShopModule.Config.Ranks)
-                            {
-                                args.Player.SendInfoMessage($"Group: {r.GroupName} | Display: {r.DisplayName} | Price: {r.Price}");
-                            }
-                            return;
-
-                        case "clear":
-                            EcoShopModule.Config.Ranks.Clear();
-                            EcoShopModule.Config.Write();
-                            args.Player.SendSuccessMessage("Shop cleared successfully.");
-                            return;
-
-                        case "add":
-                            if (args.Parameters.Count < 4)
-                            {
-                                args.Player.SendErrorMessage("Syntax: /shop add <group> <displayName> <price>");
-                                return;
-                            }
-                            string group = args.Parameters[1];
-                            string display = args.Parameters[2];
-                            if (!int.TryParse(args.Parameters[3], out int price) || price < 0)
-                            {
-                                args.Player.SendErrorMessage("Invalid price. Prices must be zero or greater.");
-                                return;
-                            }
-                            if (TShock.Groups.GetGroupByName(group) == null)
-                            {
-                                args.Player.SendErrorMessage($"TShock group '{group}' does not exist.");
-                                return;
-                            }
-                            if (EcoShopModule.Config.Ranks.Any(r => r.GroupName.Equals(group, StringComparison.OrdinalIgnoreCase)))
-                            {
-                                args.Player.SendErrorMessage($"Rank '{group}' already exists in shop.");
-                                return;
-                            }
-                            EcoShopModule.Config.Ranks.Add(new RankItem { GroupName = group, DisplayName = display, Price = price });
-                            EcoShopModule.Config.Write();
-                            args.Player.SendSuccessMessage($"Added '{display}' ({group}) to shop for {EcoShopModule.FormatCurrency(price)}.");
-                            return;
-
-                        case "del":
-                            if (args.Parameters.Count < 2)
-                            {
-                                args.Player.SendErrorMessage("Syntax: /shop del <group>");
-                                return;
-                            }
-                            string delGroup = args.Parameters[1];
-                            var toRemove = EcoShopModule.Config.Ranks.FirstOrDefault(r => r.GroupName.Equals(delGroup, StringComparison.OrdinalIgnoreCase));
-                            if (toRemove == null)
-                            {
-                                args.Player.SendErrorMessage($"Rank '{delGroup}' not found in shop.");
-                                return;
-                            }
-                            EcoShopModule.Config.Ranks.Remove(toRemove);
-                            EcoShopModule.Config.Write();
-                            args.Player.SendSuccessMessage($"Removed rank '{delGroup}' from shop.");
-                            return;
-
-                        case "setprice":
-                            if (args.Parameters.Count < 3)
-                            {
-                                args.Player.SendErrorMessage("Syntax: /shop setprice <group> <price>");
-                                return;
-                            }
-                            string priceGroup = args.Parameters[1];
-                            if (!int.TryParse(args.Parameters[2], out int newPrice) || newPrice < 0)
-                            {
-                                args.Player.SendErrorMessage("Invalid price. Prices must be zero or greater.");
-                                return;
-                            }
-                            var rPrice = EcoShopModule.Config.Ranks.FirstOrDefault(r => r.GroupName.Equals(priceGroup, StringComparison.OrdinalIgnoreCase));
-                            if (rPrice == null)
-                            {
-                                args.Player.SendErrorMessage($"Rank '{priceGroup}' not found in shop.");
-                                return;
-                            }
-                            rPrice.Price = newPrice;
-                            EcoShopModule.Config.Write();
-                            args.Player.SendSuccessMessage($"Updated price for '{priceGroup}' to {EcoShopModule.FormatCurrency(newPrice)}.");
-                            return;
-
-                        case "setname":
-                            if (args.Parameters.Count < 3)
-                            {
-                                args.Player.SendErrorMessage("Syntax: /shop setname <group> <newDisplayName>");
-                                return;
-                            }
-                            string nameGroup = args.Parameters[1];
-                            string newName = args.Parameters[2];
-                            var rName = EcoShopModule.Config.Ranks.FirstOrDefault(r => r.GroupName.Equals(nameGroup, StringComparison.OrdinalIgnoreCase));
-                            if (rName == null)
-                            {
-                                args.Player.SendErrorMessage($"Rank '{nameGroup}' not found in shop.");
-                                return;
-                            }
-                            rName.DisplayName = newName;
-                            EcoShopModule.Config.Write();
-                            args.Player.SendSuccessMessage($"Updated display name for '{nameGroup}' to '{newName}'.");
-                            return;
-
-                        case "setgroup":
-                            if (args.Parameters.Count < 3)
-                            {
-                                args.Player.SendErrorMessage("Syntax: /shop setgroup <oldGroup> <newGroup>");
-                                return;
-                            }
-                            string oldG = args.Parameters[1];
-                            string newG = args.Parameters[2];
-                            var rGrp = EcoShopModule.Config.Ranks.FirstOrDefault(r => r.GroupName.Equals(oldG, StringComparison.OrdinalIgnoreCase));
-                            if (rGrp == null)
-                            {
-                                args.Player.SendErrorMessage($"Rank '{oldG}' not found in shop.");
-                                return;
-                            }
-                            if (EcoShopModule.Config.Ranks.Any(r => r.GroupName.Equals(newG, StringComparison.OrdinalIgnoreCase)))
-                            {
-                                args.Player.SendErrorMessage($"A rank for group '{newG}' already exists.");
-                                return;
-                            }
-                            if (TShock.Groups.GetGroupByName(newG) == null)
-                            {
-                                args.Player.SendErrorMessage($"TShock group '{newG}' does not exist.");
-                                return;
-                            }
-                            rGrp.GroupName = newG;
-                            EcoShopModule.Config.Write();
-                            args.Player.SendSuccessMessage($"Updated group for '{oldG}' to '{newG}'.");
-                            return;
-                    }
-                }
-            }
-
-            args.Player.SendInfoMessage("--- Rank Shop ---");
-            if (EcoShopModule.Config.Ranks.Count == 0)
-            {
-                args.Player.SendErrorMessage("No ranks available in the shop.");
+                ShowRankInfo(player, parameters.Skip(1).ToArray());
                 return;
             }
 
-            foreach (var rank in EcoShopModule.Config.Ranks)
+            if (parameters.Count > 0 && player.HasPermission(AdminPermission))
             {
-                args.Player.SendInfoMessage($"{rank.DisplayName} ({rank.GroupName}): {EcoShopModule.FormatCurrency(rank.Price)}");
+                switch (parameters[0].ToLowerInvariant())
+                {
+                    case "list":
+                        AdminList(player);
+                        return;
+                    case "clear":
+                        AdminClear(player);
+                        return;
+                    case "add":
+                        AdminAdd(player, parameters.Skip(1).ToArray());
+                        return;
+                    case "del":
+                        AdminRemove(player, parameters.Skip(1).ToArray());
+                        return;
+                    case "setprice":
+                        AdminPrice(player, parameters.Skip(1).ToArray());
+                        return;
+                    case "setname":
+                        AdminRename(player, parameters.Skip(1).ToArray());
+                        return;
+                    case "setgroup":
+                        AdminGroup(player, parameters.Skip(1).ToArray());
+                        return;
+                }
             }
-            args.Player.SendInfoMessage("Use /shop info <rankName> for details or /buyrank <rankName> to purchase.");
+
+            ShowPublicShop(player);
         }
 
-        private static void ShowRankInfo(CommandArgs args)
+        public static void BuyRank(CommandArgs args) =>
+            BuyRank(args.Player, args.Parameters);
+
+        internal static void ShowShopList(TSPlayer player, IReadOnlyList<string> arguments)
         {
-            string inputRank = args.Parameters[1];
-            var rank = EcoShopModule.Config.Ranks.FirstOrDefault(r => 
-                r.GroupName.Equals(inputRank, StringComparison.OrdinalIgnoreCase) || 
+            if (arguments.Count != 0)
+            {
+                ScChat.SendError(player, "Syntax: /sc shop list");
+                return;
+            }
+
+            ShowPublicShop(player);
+        }
+
+        internal static void ShowRankInfoRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            ShowRankInfo(player, arguments);
+
+        internal static void BuyRankRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            BuyRank(player, arguments);
+
+        internal static void ShowShopAdminHelp(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (!CanManageShop(player))
+                return;
+
+            ScChat.SendHeader(player, "Shop Administration");
+            player.SendInfoMessage(ScChat.Command("/sc shop admin list", "List configured ranks."));
+            player.SendInfoMessage(ScChat.Command("/sc shop admin add <group> <name> <price>", "Add a rank."));
+            player.SendInfoMessage(ScChat.Command("/sc shop admin remove <group>", "Remove a rank."));
+            player.SendInfoMessage(ScChat.Command("/sc shop admin price <group> <price>", "Change a rank price. Aliases: set-price, setprice."));
+            player.SendInfoMessage(ScChat.Command("/sc shop admin rename <group> <name>", "Change a rank display name. Aliases: set-name, setname."));
+            player.SendInfoMessage(ScChat.Command("/sc shop admin group <old> <new>", "Change the TShock group assigned to a rank. Aliases: set-group, setgroup."));
+            player.SendInfoMessage(ScChat.Command("/sc shop admin clear", "Remove all ranks."));
+            player.SendInfoMessage(ScChat.Command("/shop <add|del|setprice|setname|setgroup|list|clear>", "Legacy shop administration syntax."));
+            if (arguments.Count > 0)
+                ScChat.SendError(player, $"Unknown shop admin action '{arguments[0]}'.");
+        }
+
+        internal static void AdminListRoute(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (CanManageShop(player))
+                ShowAdminList(player);
+        }
+
+        internal static void AdminAddRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            AdminAdd(player, arguments);
+
+        internal static void AdminRemoveRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            AdminRemove(player, arguments);
+
+        internal static void AdminPriceRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            AdminPrice(player, arguments);
+
+        internal static void AdminRenameRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            AdminRename(player, arguments);
+
+        internal static void AdminGroupRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            AdminGroup(player, arguments);
+
+        internal static void AdminClearRoute(TSPlayer player, IReadOnlyList<string> arguments) =>
+            AdminClear(player);
+
+        private static void ShowHelp(TSPlayer player)
+        {
+            ScChat.SendHeader(player, "Shop Help");
+            player.SendInfoMessage(ScChat.Command("/sc shop list", "List ranks. Alias: /sc shop; legacy: /shop, /ranks."));
+            player.SendInfoMessage(ScChat.Command("/sc shop info <rank>", "View rank details. Legacy: /shop info <rank>."));
+            player.SendInfoMessage(ScChat.Command("/sc shop buy <rank>", "Purchase a rank. Legacy: /buyrank <rank>."));
+
+            if (player.HasPermission(AdminPermission) && player.HasPermission(ShopPermission))
+            {
+                player.SendInfoMessage(ScChat.Section("Administration"));
+                player.SendInfoMessage(ScChat.Command("/sc shop admin <action> ...", "Manage shop ranks."));
+                player.SendInfoMessage(ScChat.Command("/shop add|del|setprice|setname|setgroup|clear|list", "Legacy admin syntax."));
+            }
+        }
+
+        private static void ShowPublicShop(TSPlayer player)
+        {
+            ScChat.SendHeader(player, "Rank Shop");
+            if (EcoShopModule.Config.Ranks.Count == 0)
+            {
+                ScChat.SendWarning(player, "No ranks are currently available in the shop.");
+                return;
+            }
+
+            foreach (RankItem rank in EcoShopModule.Config.Ranks)
+            {
+                player.SendInfoMessage(
+                    $"{ScChat.Color(ScChat.SecondaryColor, "Rank:")} {rank.DisplayName} ({rank.GroupName}) " +
+                    $"{ScChat.Color(ScChat.SecondaryColor, "Price:")} {EcoShopModule.FormatCurrency(rank.Price)}");
+            }
+
+            player.SendInfoMessage(ScChat.Command("/sc shop info <rank>", "View rank details."));
+            player.SendInfoMessage(ScChat.Command("/sc shop buy <rank>", "Purchase a rank."));
+        }
+
+        private static void ShowRankInfo(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (arguments.Count < 1)
+            {
+                ScChat.SendError(player, "Syntax: /sc shop info <rank>");
+                return;
+            }
+
+            string inputRank = arguments[0];
+            RankItem? rank = EcoShopModule.Config.Ranks.FirstOrDefault(r =>
+                r.GroupName.Equals(inputRank, StringComparison.OrdinalIgnoreCase) ||
                 r.DisplayName.Equals(inputRank, StringComparison.OrdinalIgnoreCase));
 
             if (rank == null)
             {
-                args.Player.SendErrorMessage($"Rank '{inputRank}' not found in the shop.");
+                ScChat.SendError(player, $"Rank '{inputRank}' not found in the shop.");
                 return;
             }
 
             var tshockGroup = TShock.Groups.GetGroupByName(rank.GroupName);
             if (tshockGroup == null)
             {
-                args.Player.SendErrorMessage($"The TShock group '{rank.GroupName}' does not exist on this server.");
+                ScChat.SendError(player, $"The TShock group '{rank.GroupName}' does not exist on this server.");
                 return;
             }
 
-            args.Player.SendInfoMessage($"--- Rank Info: {rank.DisplayName} ---");
-            args.Player.SendInfoMessage($"Price: {EcoShopModule.FormatCurrency(rank.Price)}");
-            args.Player.SendInfoMessage($"Prefix: '{tshockGroup.Prefix}'");
-            args.Player.SendInfoMessage($"Suffix: '{tshockGroup.Suffix}'");
+            ScChat.SendHeader(player, "Rank Info");
+            player.SendInfoMessage($"{ScChat.Color(ScChat.SecondaryColor, "Name:")} {rank.DisplayName}");
+            player.SendInfoMessage(ScChat.Field("Group", rank.GroupName));
+            player.SendInfoMessage(ScChat.Field("Price", EcoShopModule.FormatCurrency(rank.Price)));
+            string prefix = string.IsNullOrEmpty(tshockGroup.Prefix) ? "(none)" : tshockGroup.Prefix;
+            string suffix = string.IsNullOrEmpty(tshockGroup.Suffix) ? "(none)" : tshockGroup.Suffix;
+            player.SendInfoMessage($"{ScChat.Color(ScChat.SecondaryColor, "Prefix:")} {prefix}");
+            player.SendInfoMessage($"{ScChat.Color(ScChat.SecondaryColor, "Suffix:")} {suffix}");
 
             var allPerms = tshockGroup.TotalPermissions;
             var commandGroups = TShockAPI.Commands.ChatCommands
@@ -219,87 +195,304 @@ namespace ServerCore.Economy.Commands
                 .GroupBy(c => string.Join(", ", c.Permissions.OrderBy(p => p)))
                 .ToList();
 
-            var nonCommandPerms = allPerms.Where(p => !TShockAPI.Commands.ChatCommands.Any(c => c.Permissions.Contains(p))).OrderBy(p => p).ToList();
+            var nonCommandPerms = allPerms
+                .Where(p => !TShockAPI.Commands.ChatCommands.Any(c => c.Permissions.Contains(p)))
+                .OrderBy(p => p)
+                .ToList();
 
-            args.Player.SendInfoMessage("--- Accessible Commands ---");
+            player.SendInfoMessage(ScChat.Section("Accessible Commands"));
             if (commandGroups.Count > 0)
             {
-                foreach (var g in commandGroups)
+                foreach (var group in commandGroups)
                 {
-                    var cmdDisplayList = g.Select(c => 
+                    var commands = group.Select(command =>
                     {
-                        string aliases = c.Names.Count > 1 ? "(" + string.Join(", ", c.Names.Where(n => n != c.Name)) + ")" : "";
-                        return "/" + c.Name + aliases;
+                        string aliases = command.Names.Count > 1
+                            ? " (" + string.Join(", ", command.Names.Where(name => name != command.Name)) + ")"
+                            : "";
+                        return "/" + command.Name + aliases;
                     });
-                    args.Player.SendInfoMessage(string.Join(", ", cmdDisplayList));
+                    player.SendInfoMessage(ScChat.Field("Commands", string.Join(", ", commands)));
                 }
             }
             else
             {
-                args.Player.SendInfoMessage("None");
+                player.SendInfoMessage(ScChat.Field("Commands", "None"));
             }
 
-            args.Player.SendInfoMessage("--- Other Permissions (no command) ---");
+            player.SendInfoMessage(ScChat.Section("Other Permissions"));
             if (nonCommandPerms.Count > 0)
-                nonCommandPerms.ForEach(p => args.Player.SendInfoMessage(p));
+            {
+                foreach (string permission in nonCommandPerms)
+                    player.SendInfoMessage(ScChat.Field("Permission", permission));
+            }
             else
-                args.Player.SendInfoMessage("None");
+            {
+                player.SendInfoMessage(ScChat.Field("Permissions", "None"));
+            }
         }
 
-        public static void BuyRank(CommandArgs args)
+        private static void BuyRank(TSPlayer player, IReadOnlyList<string> parameters)
         {
-            if (args.Player.Account == null)
+            if (player.Account == null)
             {
-                args.Player.SendErrorMessage("You must be logged in to purchase a rank.");
+                ScChat.SendError(player, "You must be logged in to purchase a rank.");
                 return;
             }
 
-            if (args.Parameters.Count < 1)
+            if (parameters.Count < 1)
             {
-                args.Player.SendErrorMessage("Invalid syntax! Proper syntax: /buyrank <rankName>");
+                ScChat.SendError(player, "Syntax: /sc shop buy <rank>");
                 return;
             }
 
-            string inputRank = args.Parameters[0];
-            var rank = EcoShopModule.Config.Ranks.FirstOrDefault(r => 
-                r.GroupName.Equals(inputRank, StringComparison.OrdinalIgnoreCase) || 
+            string inputRank = parameters[0];
+            RankItem? rank = EcoShopModule.Config.Ranks.FirstOrDefault(r =>
+                r.GroupName.Equals(inputRank, StringComparison.OrdinalIgnoreCase) ||
                 r.DisplayName.Equals(inputRank, StringComparison.OrdinalIgnoreCase));
 
             if (rank == null)
             {
-                args.Player.SendErrorMessage($"Rank '{inputRank}' not found in the shop.");
+                ScChat.SendError(player, $"Rank '{inputRank}' not found in the shop.");
                 return;
             }
 
             if (rank.Price < 0)
             {
-                args.Player.SendErrorMessage("This rank has an invalid price. Contact an administrator.");
+                ScChat.SendError(player, "This rank has an invalid price. Contact an administrator.");
                 return;
             }
 
             if (TShock.Groups.GetGroupByName(rank.GroupName) == null)
             {
-                args.Player.SendErrorMessage($"The TShock group '{rank.GroupName}' does not exist on this server.");
+                ScChat.SendError(player, $"The TShock group '{rank.GroupName}' does not exist on this server.");
                 return;
             }
 
-            if (args.Player.Group.Name.Equals(rank.GroupName, StringComparison.OrdinalIgnoreCase))
+            if (player.Group.Name.Equals(rank.GroupName, StringComparison.OrdinalIgnoreCase))
             {
-                args.Player.SendErrorMessage("You already have this rank!");
+                ScChat.SendError(player, "You already have this rank.");
                 return;
             }
 
-            int balance = EcoShopModule.DB.GetBalance(args.Player.Account.ID, EcoShopModule.Config.DefaultBalance);
+            int balance = EcoShopModule.DB.GetBalance(player.Account.ID, EcoShopModule.Config.DefaultBalance);
             if (balance < rank.Price)
             {
-                args.Player.SendErrorMessage($"Insufficient funds! You need {EcoShopModule.FormatCurrency(rank.Price)}.");
+                ScChat.SendError(player, $"Insufficient funds. You need {EcoShopModule.FormatCurrency(rank.Price)}.");
                 return;
             }
 
-            EcoShopModule.DB.UpdateBalance(args.Player.Account.ID, -rank.Price);
-            TShock.UserAccounts.SetUserGroup(args.Player.Account, rank.GroupName);
-            args.Player.SendSuccessMessage($"Successfully purchased rank {rank.DisplayName}!");
-            TShock.Log.Info($"{args.Player.Name} purchased rank {rank.DisplayName} ({rank.GroupName}) for {rank.Price}.");
+            EcoShopModule.DB.UpdateBalance(player.Account.ID, -rank.Price);
+            TShock.UserAccounts.SetUserGroup(player.Account, rank.GroupName);
+            ScChat.SendSuccess(player, $"Purchased {rank.DisplayName} for {EcoShopModule.FormatCurrency(rank.Price)}.");
+            TShock.Log.Info($"{player.Name} purchased rank {rank.DisplayName} ({rank.GroupName}) for {rank.Price}.");
+        }
+
+        private static bool CanManageShop(TSPlayer player)
+        {
+            if (!player.HasPermission(ShopPermission))
+            {
+                ScChat.SendError(player, "You do not have permission to access the shop administration commands.");
+                return false;
+            }
+
+            if (!player.HasPermission(AdminPermission))
+            {
+                ScChat.SendError(player, "You do not have permission to manage the shop.");
+                return false;
+            }
+
+            return true;
+        }
+
+        private static void AdminList(TSPlayer player)
+        {
+            if (CanManageShop(player))
+                ShowAdminList(player);
+        }
+
+        private static void ShowAdminList(TSPlayer player)
+        {
+            ScChat.SendHeader(player, "Shop Rank List");
+            if (EcoShopModule.Config.Ranks.Count == 0)
+            {
+                ScChat.SendWarning(player, "The shop has no configured ranks.");
+                return;
+            }
+
+            foreach (RankItem rank in EcoShopModule.Config.Ranks)
+            {
+                player.SendInfoMessage(
+                    $"{ScChat.Color(ScChat.SecondaryColor, "Group:")} {rank.GroupName} " +
+                    $"({rank.DisplayName}) {ScChat.Color(ScChat.SecondaryColor, "Price:")} " +
+                    EcoShopModule.FormatCurrency(rank.Price));
+            }
+        }
+
+        private static void AdminAdd(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (!CanManageShop(player))
+                return;
+
+            if (arguments.Count < 3)
+            {
+                ScChat.SendError(player, "Syntax: /sc shop admin add <group> <name> <price>");
+                return;
+            }
+
+            string group = arguments[0];
+            string display = arguments[1];
+            if (!int.TryParse(arguments[2], out int price) || price < 0)
+            {
+                ScChat.SendError(player, "Invalid price. Prices must be zero or greater.");
+                return;
+            }
+
+            if (TShock.Groups.GetGroupByName(group) == null)
+            {
+                ScChat.SendError(player, $"TShock group '{group}' does not exist.");
+                return;
+            }
+
+            if (EcoShopModule.Config.Ranks.Any(r => r.GroupName.Equals(group, StringComparison.OrdinalIgnoreCase)))
+            {
+                ScChat.SendError(player, $"Rank '{group}' already exists in the shop.");
+                return;
+            }
+
+            EcoShopModule.Config.Ranks.Add(new RankItem { GroupName = group, DisplayName = display, Price = price });
+            EcoShopModule.Config.Write();
+            ScChat.SendSuccess(player, $"Added '{display}' ({group}) to the shop for {EcoShopModule.FormatCurrency(price)}.");
+        }
+
+        private static void AdminRemove(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (!CanManageShop(player))
+                return;
+
+            if (arguments.Count < 1)
+            {
+                ScChat.SendError(player, "Syntax: /sc shop admin remove <group>");
+                return;
+            }
+
+            string group = arguments[0];
+            RankItem? rank = EcoShopModule.Config.Ranks.FirstOrDefault(r =>
+                r.GroupName.Equals(group, StringComparison.OrdinalIgnoreCase));
+            if (rank == null)
+            {
+                ScChat.SendError(player, $"Rank '{group}' not found in the shop.");
+                return;
+            }
+
+            EcoShopModule.Config.Ranks.Remove(rank);
+            EcoShopModule.Config.Write();
+            ScChat.SendSuccess(player, $"Removed rank '{group}' from the shop.");
+        }
+
+        private static void AdminPrice(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (!CanManageShop(player))
+                return;
+
+            if (arguments.Count < 2)
+            {
+                ScChat.SendError(player, "Syntax: /sc shop admin price <group> <price>");
+                return;
+            }
+
+            string group = arguments[0];
+            if (!int.TryParse(arguments[1], out int price) || price < 0)
+            {
+                ScChat.SendError(player, "Invalid price. Prices must be zero or greater.");
+                return;
+            }
+
+            RankItem? rank = EcoShopModule.Config.Ranks.FirstOrDefault(r =>
+                r.GroupName.Equals(group, StringComparison.OrdinalIgnoreCase));
+            if (rank == null)
+            {
+                ScChat.SendError(player, $"Rank '{group}' not found in the shop.");
+                return;
+            }
+
+            rank.Price = price;
+            EcoShopModule.Config.Write();
+            ScChat.SendSuccess(player, $"Updated price for '{group}' to {EcoShopModule.FormatCurrency(price)}.");
+        }
+
+        private static void AdminRename(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (!CanManageShop(player))
+                return;
+
+            if (arguments.Count < 2)
+            {
+                ScChat.SendError(player, "Syntax: /sc shop admin rename <group> <name>");
+                return;
+            }
+
+            string group = arguments[0];
+            string name = arguments[1];
+            RankItem? rank = EcoShopModule.Config.Ranks.FirstOrDefault(r =>
+                r.GroupName.Equals(group, StringComparison.OrdinalIgnoreCase));
+            if (rank == null)
+            {
+                ScChat.SendError(player, $"Rank '{group}' not found in the shop.");
+                return;
+            }
+
+            rank.DisplayName = name;
+            EcoShopModule.Config.Write();
+            ScChat.SendSuccess(player, $"Renamed '{group}' to '{name}'.");
+        }
+
+        private static void AdminGroup(TSPlayer player, IReadOnlyList<string> arguments)
+        {
+            if (!CanManageShop(player))
+                return;
+
+            if (arguments.Count < 2)
+            {
+                ScChat.SendError(player, "Syntax: /sc shop admin group <old> <new>");
+                return;
+            }
+
+            string oldGroup = arguments[0];
+            string newGroup = arguments[1];
+            RankItem? rank = EcoShopModule.Config.Ranks.FirstOrDefault(r =>
+                r.GroupName.Equals(oldGroup, StringComparison.OrdinalIgnoreCase));
+            if (rank == null)
+            {
+                ScChat.SendError(player, $"Rank '{oldGroup}' not found in the shop.");
+                return;
+            }
+
+            if (EcoShopModule.Config.Ranks.Any(r => r.GroupName.Equals(newGroup, StringComparison.OrdinalIgnoreCase)))
+            {
+                ScChat.SendError(player, $"A rank for group '{newGroup}' already exists.");
+                return;
+            }
+
+            if (TShock.Groups.GetGroupByName(newGroup) == null)
+            {
+                ScChat.SendError(player, $"TShock group '{newGroup}' does not exist.");
+                return;
+            }
+
+            rank.GroupName = newGroup;
+            EcoShopModule.Config.Write();
+            ScChat.SendSuccess(player, $"Updated group for '{oldGroup}' to '{newGroup}'.");
+        }
+
+        private static void AdminClear(TSPlayer player)
+        {
+            if (!CanManageShop(player))
+                return;
+
+            EcoShopModule.Config.Ranks.Clear();
+            EcoShopModule.Config.Write();
+            ScChat.SendSuccess(player, "Shop cleared successfully.");
         }
     }
 }
