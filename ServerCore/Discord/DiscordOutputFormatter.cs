@@ -24,9 +24,10 @@ namespace ServerCore.Discord
             string username,
             string command,
             TimeSpan executionTime,
-            IEnumerable<DiscordOutputEntry> output)
+            IEnumerable<DiscordOutputEntry> output,
+            string? inGameName = null)
         {
-            string header = FormatHeader(username, command, executionTime);
+            string header = FormatHeader(username, inGameName, command, executionTime);
             int maxContentLength = DiscordMessageLimit - header.Length - ContinuedMarker.Length -
                                    2 - OpeningFence.Length - ClosingFence.Length;
 
@@ -92,15 +93,22 @@ namespace ServerCore.Discord
             }).ToArray();
         }
 
-        private static string FormatHeader(string username, string command, TimeSpan executionTime)
+        private static string FormatHeader(
+            string username,
+            string? inGameName,
+            string command,
+            TimeSpan executionTime)
         {
             string safeUsername = EscapeMarkdown(Truncate(NormalizeSingleLine(username), 64));
+            string identity = string.IsNullOrWhiteSpace(inGameName)
+                ? string.Empty
+                : $" (in-game: `{Truncate(NormalizeSingleLine(inGameName).Replace("`", "ˋ"), 64)}`)";
             string safeCommand = Truncate(
                 NormalizeSingleLine(command).Replace("`", "ˋ"),
                 256);
             string elapsed = executionTime.TotalMilliseconds.ToString("F0", CultureInfo.InvariantCulture);
 
-            return $"> *{safeUsername}* executed: `{safeCommand}` · **{elapsed} ms**";
+            return $"> *{safeUsername}*{identity} executed: `{safeCommand}` · **{elapsed} ms**";
         }
 
         private static string NormalizeSingleLine(string value) =>
