@@ -15,7 +15,6 @@ namespace ServerCore.Economy.Commands
                 return;
             }
 
-            // Check own balance if no parameters
             if (args.Parameters.Count == 0)
             {
                 if (args.Player.Account == null)
@@ -29,7 +28,6 @@ namespace ServerCore.Economy.Commands
                 return;
             }
 
-            // Check other player's balance
             string targetName = args.Parameters[0];
             var user = TShock.UserAccounts.GetUserAccountByName(targetName);
             if (user == null)
@@ -223,7 +221,7 @@ namespace ServerCore.Economy.Commands
                     break;
                 }
                 case "set":
-                    EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance); // Ensure user exists in table
+                    EcoShopModule.DB.GetBalance(user.ID, EcoShopModule.Config.DefaultBalance); // Create the balance row if needed.
                     EcoShopModule.DB.SetBalance(user.ID, amount);
                     args.Player.SendSuccessMessage($"Set {user.Name}'s balance to {EcoShopModule.FormatCurrency(amount)}.");
                     break;
