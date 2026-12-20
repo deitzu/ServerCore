@@ -5,7 +5,7 @@ namespace ServerCore
 {
     public static class HelpModule
     {
-        private static readonly ScCommandRouter Router = new();
+        internal static ScCommandRouter Router { get; } = new();
 
         public static void Initialize()
         {
@@ -46,15 +46,15 @@ namespace ServerCore
             ScChat.SendHeader(player, "Command Help");
 
             player.SendInfoMessage(ScChat.Section("Economy & Shop"));
-            SendCommand(player, "/bal|/balance|/money [player]", "View a player's balance.");
-            SendCommand(player, "/pay <player> <amount>", "Transfer funds.");
-            SendCommand(player, "/lb|/leaderboard [limit]", "View the wealth leaderboard.");
+            SendCommand(player, "/sc economy balance [player]", "View a balance. Aliases: /bal, /balance, /money.");
+            SendCommand(player, "/sc economy pay <player> <amount>", "Transfer funds. Alias: /pay.");
+            SendCommand(player, "/sc economy leaderboard [limit]", "View the wealth leaderboard. Aliases: /lb, /leaderboard.");
             SendCommand(player, "/shop|/ranks", "List available ranks.");
             SendCommand(player, "/shop info <rank>", "View rank details.");
             SendCommand(player, "/buyrank <rank>", "Purchase a rank.");
 
             player.SendInfoMessage(ScChat.Section("Administration"));
-            SendCommand(player, "/eco <give|take|set|reload> ...", "Manage player balances.");
+            SendCommand(player, "/sc economy admin <give|take|set|reload> ...", "Manage player balances. Alias: /eco.");
             SendCommand(player, "/egroup <addcommand|delcommand|listcommand> ...", "Manage group commands.");
             SendCommand(player, "/shop <add|del|setprice|setname|setgroup|list|clear>", "Manage shop entries.");
             SendCommand(player, "/sc update autoupdate <on|off>", "Toggle background updates. Alias: /sc autoupdate.");

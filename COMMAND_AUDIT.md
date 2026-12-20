@@ -1,6 +1,6 @@
 # ServerCore Command Audit
 
-> Status: command infrastructure and the General module are implemented locally on `refactor/command-system`. The command entry point delegates permission checks to the resolved route; help retains `servercore.help`, while Discord status and auto-update retain their additional `servercore.admin` checks. Build/test validation is pending because this Cloud Shell has no .NET SDK.
+> Status: command infrastructure, General, and Economy are implemented locally on `refactor/command-system`. Economy canonical routes and legacy shortcuts share handlers and permission requirements. Build/test validation is pending because this Cloud Shell has no .NET SDK.
 
 ## Scope
 
@@ -131,11 +131,11 @@ Rules:
 
 ### Economy
 
-- Balance output uses one generic success message; visually separate the balance value from the account label.
-- Leaderboard output is a plain numbered list; distinguish the top ranks and align names and balances consistently.
-- Pay has useful validation, including online/login checks, self-payment prevention, insufficient funds, and overflow protection. Preserve the success notice to both sender and recipient.
-- Admin give/take/set responses should identify the operation, target, and amount consistently.
-- `/eco reload` reports a legacy module name (`EcoShopModule`) in its success message.
+- Implemented: canonical routes `/sc economy balance`, `/sc economy pay`, `/sc economy leaderboard`, and `/sc economy admin` now dispatch to the existing economy handlers.
+- Existing shortcuts `/balance`, `/bal`, `/money`, `/pay`, `/leaderboard`, `/lb`, and `/eco` retain their original permission checks and now share the same themed handler implementations as the canonical routes.
+- Balance and leaderboard output distinguish labels, rank positions, and currency values.
+- Pay retains login/online checks, self-payment prevention, insufficient-funds validation, target overflow protection, and notifications to both players.
+- Admin give/take/set retains positive-amount and integer-bound checks. Reload now reports `Economy configuration reloaded.` instead of the legacy class name.
 
 ### Shop
 
@@ -182,7 +182,7 @@ Work in small, independently testable steps. Do not mass-rename every command or
 
 1. **Command infrastructure — implemented locally:** `ScChat` provides Terraria chat-tag helpers, and the `/sc` dispatcher supports longest-prefix route matching, aliases, and route-level permission checks.
 2. **General module — implemented locally:** help, Discord status, and auto-update use the router and themed output. The shared command registration uses TShock's no-permission constructor overload; each route owns its permission requirement. Build/test validation is still pending.
-3. **Economy:** migrate balance, pay, leaderboard, and admin economy routes; preserve short aliases and permission semantics.
+3. **Economy — implemented locally:** balance, pay, leaderboard, and admin economy routes use shared handlers, themed output, and the existing permission nodes. Build/test validation is still pending.
 4. **Shop:** split public list/info/buy from shop administration while preserving legacy `/shop` syntax.
 5. **Groups and permissions:** migrate the two utility modules and revise their help output.
 6. **Operations:** migrate run/tasks/broadcast and correct the queued-vs-executed message semantics.
