@@ -36,6 +36,10 @@ Because Discord events and background timers run on separate threads, any logic 
 Remote commands from Discord are executed by a "virtual" player that inherits from `TSPlayer`.
 - **Output Redirection**: Overrides the `SendMessage` methods to redirect output back to the specific Discord channel asynchronously.
 
+## Archived standalone projects
+
+`EasyGroup/`, `EcoShop/`, and `FindPerms/` are historical standalone snapshots. Their active implementations are maintained under `ServerCore/Groups/`, `ServerCore/Economy/`, and `ServerCore/Permissions/`, respectively. They are intentionally excluded from the main build and CI workflow; do not use their project files for current deployments.
+
 ## Development Workflow
 
 ### Build Environment
